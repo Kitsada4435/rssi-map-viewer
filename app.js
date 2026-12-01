@@ -15,7 +15,11 @@ let presetRouteLayer = null;
 let apPinLayer = null;
 let apHeatLayer = null;
 let plannerLayer = null;
+let collectedTripsLayer = null;
+let collectedTrips = [];
 let plannedWaypoints = [];
+const ROUTE_COLORS = { R1: '#38bdf8', R2: '#22c55e', R3: '#a855f7', R4_unseen: '#ef4444', Unknown: '#94a3b8' };
+const MODE_COLORS = { walk: '#22c55e', moto: '#f97316' };
 const SUAN_SAK_CENTER = [18.800937, 98.952613];
 const SUAN_SAK_BOUNDS = [[18.7900, 98.9435], [18.8085, 98.9615]];
 
@@ -103,6 +107,7 @@ function initMap() {
   boundaryLayer = L.layerGroup().addTo(map);
   presetRouteLayer = L.layerGroup().addTo(map);
   apPinLayer = L.layerGroup().addTo(map);
+  collectedTripsLayer = L.layerGroup().addTo(map);
   plannerLayer = L.layerGroup().addTo(map);
   markerLayer = L.layerGroup().addTo(map);
   routeLayer = L.layerGroup().addTo(map);
@@ -344,7 +349,7 @@ function exportPlannedRoute() {
 }
 
 // 2. Process & Ingest Raw Points
-function ingestPoints(records) {
+function ingestPoints(records, append = false) {
   if (!Array.isArray(records)) {
     if (typeof records === 'object' && records !== null) {
       if (Array.isArray(records.logs)) records = records.logs;
@@ -387,10 +392,150 @@ function ingestPoints(records) {
     return;
   }
 
-  allTelemetryData = validPoints;
+  allTelemetryData = append ? allTelemetryData.concat(validPoints) : validPoints;
   updateFilterDropdowns();
   applyFiltersAndRender();
   fitBounds();
+}
+
+// 2B. Collected Field Trips Overlay (Preloaded from collected_trips_data.js)
+function loadCollectedTrips() {
+  const payload = window.COLLECTED_TRIPS_DATA;
+  const statsEl = document.getElementById('collected-stats');
+  if (!payload || !Array.isArray(payload.trips)) {
+    if (statsEl) statsEl.textContent = 'ยังไม่มี collected_trips_data.js (รัน export_trips_for_map.py)';
+    return;
+  }
+  collectedTrips = payload.trips;
+
+  const tripSel = document.getElementById('collected-filter-trip');
+  if (tripSel) {
+    tripSel.innerHTML = '<option value="ALL">-- แสดงทุกทริปที่กรอง --</option>';
+    collectedTrips.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.trip_id;
+      const numLbl = t.num < 999 ? `#${String(t.num).padStart(2, '0')}` : '#--';
+      opt.textContent = `${numLbl} ${t.note} [${t.group}: ${t.pattern}] (${t.dur_min}น.)`;
+      tripSel.appendChild(opt);
+    });
+  }
+
+  const rtCounts = { R1: 0, R2: 0, R3: 0, R4_unseen: 0 };
+  collectedTrips.forEach(t => { if (rtCounts[t.route] !== undefined) rtCounts[t.route]++; });
+  if (statsEl) {
+    statsEl.innerHTML =
+      `เก็บแล้ว <b>${payload.total_trips}/${payload.target_trips} ทริป</b> (${payload.total_points.toLocaleString()} จุด)<br>` +
+      `R1:${rtCounts.R1} | R2:${rtCounts.R2} | R3:${rtCounts.R3} | R4:${rtCounts.R4_unseen}`;
+  }
+
+  renderCollectedTrips();
+}
+
+function getFilteredCollectedTrips() {
+  const rtFilter = document.getElementById('collected-filter-route')?.value || 'ALL';
+  const tripFilter = document.getElementById('collected-filter-trip')?.value || 'ALL';
+  return collectedTrips.filter(t => {
+    if (rtFilter !== 'ALL' && t.route !== rtFilter) return false;
+    if (tripFilter !== 'ALL' && t.trip_id !== tripFilter) return false;
+    return true;
+  });
+}
+
+function renderCollectedTrips() {
+  if (!collectedTripsLayer) return;
+  collectedTripsLayer.clearLayers();
+  if (!document.getElementById('toggle-collected-trips')?.checked) return;
+
+  const colorBy = document.getElementById('collected-color-by')?.value || 'mode';
+  const modeFilter = document.getElementById('collected-filter-mode')?.value || 'ALL';
+  const singleSelected = (document.getElementById('collected-filter-trip')?.value || 'ALL') !== 'ALL';
+  const trips = getFilteredCollectedTrips();
+
+  trips.forEach(t => {
+    const numLbl = t.num < 999 ? `#${String(t.num).padStart(2, '0')}` : '#--';
+    t.segments.forEach(seg => {
+      if (modeFilter !== 'ALL' && seg.m !== modeFilter) return;
+      if (!seg.c || seg.c.length < 2) return;
+
+      const color = colorBy === 'route' ? (ROUTE_COLORS[t.route] || '#38bdf8') : (MODE_COLORS[seg.m] || '#38bdf8');
+      const line = L.polyline(seg.c, {
+        color,
+        weight: singleSelected ? 6 : 3.8,
+        opacity: singleSelected ? 0.95 : 0.72,
+      });
+      const modeTh = seg.m === 'walk' ? '🚶 เดินเท้า (walk)' : '🏍️ มอเตอร์ไซค์ (moto)';
+      line.bindTooltip(
+        `<b>${numLbl} ${t.note}</b><br>` +
+        `โหมดช่วงนี้: <b>${modeTh}</b><br>` +
+        `โซน: ${t.route} | กลุ่ม: ${t.group} (${t.pattern})<br>` +
+        `วันที่: ${t.date} | ${t.dur_min} นาที (${t.n_rows} จุด)`,
+        { sticky: true }
+      );
+      line.on('click', () => {
+        const tripSel = document.getElementById('collected-filter-trip');
+        if (tripSel && tripSel.value !== t.trip_id) {
+          tripSel.value = t.trip_id;
+          renderCollectedTrips();
+          fitCollectedBounds();
+        }
+      });
+      collectedTripsLayer.addLayer(line);
+    });
+
+    if (singleSelected && t.pts.length >= 2) {
+      const start = t.pts[0];
+      const end = t.pts[t.pts.length - 1];
+      L.circleMarker([start[0], start[1]], {
+        radius: 7, fillColor: '#22c55e', color: '#fff', weight: 2.5, fillOpacity: 1
+      }).bindTooltip(`🟢 จุดเริ่ม: ${numLbl} ${t.note}`).addTo(collectedTripsLayer);
+      L.circleMarker([end[0], end[1]], {
+        radius: 7, fillColor: '#ef4444', color: '#fff', weight: 2.5, fillOpacity: 1
+      }).bindTooltip(`🔴 จุดจบ: ${numLbl} ${t.note}`).addTo(collectedTripsLayer);
+    }
+  });
+}
+
+function fitCollectedBounds() {
+  const modeFilter = document.getElementById('collected-filter-mode')?.value || 'ALL';
+  const coords = [];
+  getFilteredCollectedTrips().forEach(t => {
+    t.segments.forEach(seg => {
+      if (modeFilter !== 'ALL' && seg.m !== modeFilter) return;
+      seg.c.forEach(c => coords.push(c));
+    });
+  });
+  if (coords.length === 0) return;
+  map.fitBounds(L.latLngBounds(coords), { padding: [45, 45], maxZoom: 18 });
+}
+
+function loadCollectedIntoRssiInspector() {
+  const modeFilter = document.getElementById('collected-filter-mode')?.value || 'ALL';
+  const records = [];
+  getFilteredCollectedTrips().forEach(t => {
+    t.pts.forEach((p, idx) => {
+      const modeStr = p[3] === 0 ? 'walk' : 'moto';
+      if (modeFilter !== 'ALL' && modeStr !== modeFilter) return;
+      records.push({
+        id: `${t.trip_id}_${idx}`,
+        lat: p[0],
+        lon: p[1],
+        rssi: p[2],
+        ssid: '@JumboPlus',
+        bssid: '-',
+        trip_id: `#${String(t.num).padStart(2, '0')} ${t.note} (${t.trip_id.slice(-4)})`,
+        participant_id: '680631031',
+        platform: 'ios',
+        speed: p[4],
+        mode: modeStr,
+        timestamp: t.date
+      });
+    });
+  });
+  if (!records.length) {
+    alert('ไม่พบจุดข้อมูลตามตัวกรองที่เลือก');
+    return;
+  }
+  ingestPoints(records, false);
 }
 
 // 3. Update Dropdown Options
@@ -549,7 +694,7 @@ function showPointInspector(pt) {
     <div class="inspect-row"><span class="inspect-lbl">Trip ID:</span><span class="inspect-val">${pt.trip_id}</span></div>
     <div class="inspect-row"><span class="inspect-lbl">User ID:</span><span class="inspect-val">${pt.participant_id}</span></div>
     <div class="inspect-row"><span class="inspect-lbl">Mode:</span><span class="inspect-val">${pt.mode}</span></div>
-    <div class="inspect-row"><span class="inspect-lbl">ความเร็ว:</span><span class="inspect-val">${(pt.speed * 3.6).toFixed(1)} km/h</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">ความเร็ว:</span><span class="inspect-val">${pt.speed.toFixed(1)} km/h</span></div>
     <div class="inspect-row"><span class="inspect-lbl">พิกัด GPS:</span><span class="inspect-val">${pt.lat.toFixed(6)}, ${pt.lon.toFixed(6)}</span></div>
     <div class="inspect-row"><span class="inspect-lbl">เวลา:</span><span class="inspect-val">${pt.timestamp}</span></div>
   `;
@@ -640,23 +785,34 @@ function setupEvents() {
   });
 
   function handleFiles(files) {
-    Array.from(files).forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const content = event.target.result;
-        if (file.name.endsWith('.json')) {
-          try {
-            const data = JSON.parse(content);
-            ingestPoints(data);
-          } catch (err) {
-            alert(`ไม่สามารถอ่านไฟล์ JSON ได้: ${err.message}`);
+    const fileArr = Array.from(files);
+    if (!fileArr.length) return;
+    Promise.all(
+      fileArr.map(file => new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const content = event.target.result;
+          if (file.name.toLowerCase().endsWith('.json')) {
+            try {
+              const data = JSON.parse(content);
+              const arr = Array.isArray(data) ? data : (data.logs || data.data || [data]);
+              resolve(arr);
+            } catch (err) {
+              alert(`ไม่สามารถอ่านไฟล์ JSON (${file.name}): ${err.message}`);
+              resolve([]);
+            }
+          } else if (file.name.toLowerCase().endsWith('.csv')) {
+            resolve(parseCSV(content));
+          } else {
+            resolve([]);
           }
-        } else if (file.name.endsWith('.csv')) {
-          const data = parseCSV(content);
-          ingestPoints(data);
-        }
-      };
-      reader.readAsText(file);
+        };
+        reader.onerror = () => resolve([]);
+        reader.readAsText(file);
+      }))
+    ).then(chunks => {
+      const merged = chunks.flat();
+      if (merged.length) ingestPoints(merged, false);
     });
   }
 
@@ -727,6 +883,23 @@ function setupEvents() {
     renderPlannedRoute();
   });
   document.getElementById('btn-route-export')?.addEventListener('click', exportPlannedRoute);
+
+  // Collected Field Trips Controls
+  document.getElementById('toggle-collected-trips')?.addEventListener('change', renderCollectedTrips);
+  document.getElementById('collected-color-by')?.addEventListener('change', renderCollectedTrips);
+  document.getElementById('collected-filter-route')?.addEventListener('change', () => {
+    const tripSel = document.getElementById('collected-filter-trip');
+    if (tripSel) tripSel.value = 'ALL';
+    renderCollectedTrips();
+    fitCollectedBounds();
+  });
+  document.getElementById('collected-filter-mode')?.addEventListener('change', renderCollectedTrips);
+  document.getElementById('collected-filter-trip')?.addEventListener('change', () => {
+    renderCollectedTrips();
+    fitCollectedBounds();
+  });
+  document.getElementById('btn-fit-collected')?.addEventListener('click', fitCollectedBounds);
+  document.getElementById('btn-load-collected-rssi')?.addEventListener('click', loadCollectedIntoRssiInspector);
 }
 
 // Bootstrap
@@ -734,4 +907,5 @@ window.addEventListener('DOMContentLoaded', () => {
   initMap();
   setupEvents();
   loadSuanSakAPs();
+  loadCollectedTrips();
 });

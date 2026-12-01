@@ -28,6 +28,64 @@
         <p class="brand-desc">แผนที่วิเคราะห์สัญญาณ Wi-Fi RSSI & เส้นทางพิกัด GPS</p>
       </div>
 
+      <!-- Collected Field Trips Coverage Overlay -->
+      <section class="card-section collected-card">
+        <h3>📍 เส้นทางที่เก็บข้อมูลจริงแล้ว (Coverage)</h3>
+        <div class="ap-meta-line font-mono" id="collected-stats">กำลังโหลดข้อมูลทริปที่เก็บแล้ว...</div>
+
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-collected-trips" checked>
+          <span class="toggle-slider"></span>
+          <span class="toggle-label"><strong>แสดงเส้นทางที่เก็บแล้วทั้งหมด</strong></span>
+        </label>
+
+        <div class="form-group">
+          <label for="collected-color-by">แยกสีเส้นทางตาม:</label>
+          <select id="collected-color-by" class="select-clean">
+            <option value="mode">🚶 เดิน (เขียว) / 🏍️ มอเตอร์ไซค์ (ส้ม)</option>
+            <option value="route">🗺️ โซนเส้นทาง (R1 / R2 / R3 / R4)</option>
+          </select>
+        </div>
+
+        <div class="collected-filter-row">
+          <div class="form-group">
+            <label for="collected-filter-route">กรองโซน:</label>
+            <select id="collected-filter-route" class="select-clean">
+              <option value="ALL">ทุกโซน</option>
+              <option value="R1">R1 (เหนือ)</option>
+              <option value="R2">R2 (กลาง)</option>
+              <option value="R3">R3 (ใต้)</option>
+              <option value="R4_unseen">R4_unseen</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="collected-filter-mode">กรองโหมด:</label>
+            <select id="collected-filter-mode" class="select-clean">
+              <option value="ALL">ทั้งหมด</option>
+              <option value="walk">🚶 เดินเท้า</option>
+              <option value="moto">🏍️ มอเตอร์ไซค์</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="collected-filter-trip">เลือกดูรายทริป:</label>
+          <select id="collected-filter-trip" class="select-clean">
+            <option value="ALL">-- แสดงทุกทริปที่กรอง --</option>
+          </select>
+        </div>
+
+        <div class="mode-legend-row">
+          <span class="legend-tag tag-walk">🚶 เดินเท้า (Walk)</span>
+          <span class="legend-tag tag-moto">🏍️ มอไซค์ (Moto)</span>
+        </div>
+
+        <div class="planner-actions">
+          <button id="btn-fit-collected" class="btn-mini">🎯 ซูมพอดีเส้น</button>
+          <button id="btn-load-collected-rssi" class="btn-mini btn-accent">📥 โหลดจุด RSSI ทั้งหมด</button>
+        </div>
+      </section>
+
       <!-- CMU Suan Sak AP & Road Trip Planner -->
       <section class="card-section">
         <h3>0. มช. สวนสัก: ตำแหน่ง AP & ออกแบบ Road Trip</h3>
@@ -224,9 +282,10 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <!-- Leaflet Heatmap Plugin -->
   <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-  <!-- Preloaded CMU Suan Sak APs & Real OSM Routes (Offline-friendly) -->
+  <!-- Preloaded CMU Suan Sak APs, Real OSM Routes & Collected Trips (Offline-friendly) -->
   <script src="suansak_aps_data.js"></script>
   <script src="preset_routes_data.js"></script>
+  <script src="collected_trips_data.js"></script>
   <!-- Main Application Script -->
   <script src="app.js"></script>
 </body>
