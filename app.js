@@ -1,4 +1,4 @@
-// RSSI Map Visualizer — Clean Modern Luxury & Multi-File Per-File Toggle Engine (EN)
+// RSSI Map Visualizer — Warm Paper (Notion Minimal) & Multi-File Per-File Toggle Engine (EN)
 
 // Global State
 let uploadedFiles = []; // [{ id, name, color, visible, points, pattern, note }]
@@ -21,8 +21,8 @@ const SUAN_SAK_CENTER = [18.800937, 98.952613];
 const SUAN_SAK_BOUNDS = [[18.7900, 98.9435], [18.8085, 98.9615]];
 
 const FILE_PALETTE = [
-  '#ebd07a', '#34d399', '#38bdf8', '#fb923c', '#c084fc', '#fb7185',
-  '#2dd4bf', '#facc15', '#60a5fa', '#a3e635', '#f472b6', '#818cf8'
+  '#0f766e', '#059669', '#0284c7', '#ea580c', '#7c3aed', '#e11d48',
+  '#0d9488', '#ca8a04', '#2563eb', '#65a30d', '#db2777', '#4f46e5'
 ];
 
 const PRESET_ROUTES = [
@@ -189,11 +189,11 @@ function renderBoundary() {
   boundaryLayer.clearLayers();
   if (!document.getElementById('toggle-boundary')?.checked) return;
   const rect = L.rectangle(SUAN_SAK_BOUNDS, {
-    color: '#d4af37',
+    color: '#0f766e',
     weight: 2,
     dashArray: '8, 6',
-    fillColor: '#d4af37',
-    fillOpacity: 0.03
+    fillColor: '#0f766e',
+    fillOpacity: 0.04
   });
   rect.bindTooltip('Study Area: CMU Suan Sak Campus', { sticky: true });
   boundaryLayer.addLayer(rect);
@@ -275,14 +275,14 @@ function renderPlannedRoute() {
     if (i > 0) totalMeters += haversineMeters(plannedWaypoints[i - 1][0], plannedWaypoints[i - 1][1], lat, lng);
     const dot = L.circleMarker([lat, lng], {
       radius: i === 0 ? 7 : 5,
-      fillColor: i === 0 ? '#10b981' : '#d4af37',
+      fillColor: i === 0 ? '#059669' : '#0f766e',
       color: '#ffffff', weight: 2, fillOpacity: 1
     });
     dot.bindTooltip(`Waypoint ${i + 1} (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
     plannerLayer.addLayer(dot);
   }
   if (plannedWaypoints.length >= 2) {
-    L.polyline(plannedWaypoints, { color: '#d4af37', weight: 4, opacity: 0.9 }).addTo(plannerLayer);
+    L.polyline(plannedWaypoints, { color: '#0f766e', weight: 4, opacity: 0.9 }).addTo(plannerLayer);
   }
   const km = totalMeters / 1000;
   const walkMin = Math.round((km / 4.5) * 60);
@@ -558,7 +558,7 @@ function applyFiltersAndRender() {
         let curMode = pts[0].mode;
         const flushSeg = () => {
           if (segCoords.length < 2) return;
-          const col = curMode === 'walk' ? '#10b981' : (curMode === 'moto' ? '#f97316' : '#ebd07a');
+          const col = curMode === 'walk' ? '#059669' : (curMode === 'moto' ? '#ea580c' : '#0f766e');
           const pl = L.polyline(segCoords, { color: col, weight: 4.2, opacity: 0.9 });
           pl.bindTooltip(`<b>${pts[0].fileName}</b><br>Mode: ${curMode}`, { sticky: true });
           routeLayer.addLayer(pl);
@@ -576,7 +576,7 @@ function applyFiltersAndRender() {
         }
         flushSeg();
       } else {
-        const col = lineColorMode === 'gold' ? '#ebd07a' : pts[0].fileColor;
+        const col = lineColorMode === 'gold' ? '#0f766e' : pts[0].fileColor;
         const pl = L.polyline(pts.map(p => [p.lat, p.lon]), { color: col, weight: 4, opacity: 0.88 });
         pl.bindTooltip(`<b>${pts[0].fileName}</b> (${pts.length} pts)`, { sticky: true });
         routeLayer.addLayer(pl);
