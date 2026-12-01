@@ -1,6 +1,7 @@
-// RSSI Map Visualizer - OpenStreetMap & Leaflet Engine
+// RSSI Map Visualizer — Clean Modern Luxury & Multi-File Per-File Toggle Engine
 
 // Global State
+let uploadedFiles = []; // [{ id, name, color, visible, points, pattern, note }]
 let allTelemetryData = [];
 let filteredData = [];
 let map = null;
@@ -18,6 +19,12 @@ let plannerLayer = null;
 let plannedWaypoints = [];
 const SUAN_SAK_CENTER = [18.800937, 98.952613];
 const SUAN_SAK_BOUNDS = [[18.7900, 98.9435], [18.8085, 98.9615]];
+
+// Curated Luxury High-Contrast Palette for Multi-File Tracks
+const FILE_PALETTE = [
+  '#ebd07a', '#34d399', '#38bdf8', '#fb923c', '#c084fc', '#fb7185',
+  '#2dd4bf', '#facc15', '#60a5fa', '#a3e635', '#f472b6', '#818cf8'
+];
 
 const PRESET_ROUTES = [
   {
@@ -73,43 +80,39 @@ const PRESET_ROUTES = [
   }
 ];
 
-// Color thresholds for RSSI (dBm)
 function getRssiColor(rssi) {
-  if (rssi >= -60) return '#22c55e'; // Green
-  if (rssi >= -70) return '#3b82f6'; // Blue
-  if (rssi >= -80) return '#eab308'; // Yellow
-  return '#ef4444';                 // Red
+  if (rssi >= -60) return '#10b981';
+  if (rssi >= -70) return '#38bdf8';
+  if (rssi >= -80) return '#f59e0b';
+  return '#f43f5e';
 }
 
 function normalizeRssiHeat(rssi) {
-  // Normalize RSSI (-100 to -40) -> (0.1 to 1.0)
   const clamped = Math.max(-100, Math.min(-40, rssi));
   return (clamped + 100) / 60;
 }
 
-// 1. Initialize Map (Centered on Chiang Mai University — Suan Sak Campus)
+// 1. Initialize Map
 function initMap() {
   map = L.map('map', {
     zoomControl: true,
     preferCanvas: true
   }).setView(SUAN_SAK_CENTER, 16);
 
-  // OpenStreetMap Standard Tiles
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
 
   boundaryLayer = L.layerGroup().addTo(map);
   presetRouteLayer = L.layerGroup().addTo(map);
   apPinLayer = L.layerGroup().addTo(map);
   plannerLayer = L.layerGroup().addTo(map);
-  markerLayer = L.layerGroup().addTo(map);
   routeLayer = L.layerGroup().addTo(map);
+  markerLayer = L.layerGroup().addTo(map);
 
   map.on('click', (e) => {
-    const plannerOn = document.getElementById('toggle-planner')?.checked;
-    if (!plannerOn) return;
+    if (!document.getElementById('toggle-planner')?.checked) return;
     plannedWaypoints.push([e.latlng.lat, e.latlng.lng]);
     renderPlannedRoute();
   });
@@ -128,7 +131,7 @@ function loadSuanSakAPs() {
   const payload = window.SUANSAK_AP_DATA;
   const statsEl = document.getElementById('ap-layer-stats');
   if (!payload || !Array.isArray(payload.aps)) {
-    if (statsEl) statsEl.textContent = 'ไม่พบ suansak_aps_data.js (รัน fetch_jumbomap_aps.py)';
+    if (statsEl) statsEl.textContent = 'ไม่พบ suansak_aps_data.js';
     return;
   }
   suanSakAps = payload.aps;
@@ -149,24 +152,24 @@ function renderPresetRoutes() {
       const seg = rt[profile] || rt.moto;
       const line = L.polyline(seg.coords, {
         color: rt.color,
-        weight: 5,
-        opacity: 0.92,
+        weight: 4,
+        opacity: 0.72,
         dashArray: rt.dashArray || null
       });
       const modeLbl = profile === 'walk' ? '🚶 เดินเท้า' : '🏍️ รถจักรยานยนต์';
       line.bindTooltip(
-        `<b>${rt.name}</b><br>${modeLbl}: <b>${seg.distance_km.toFixed(2)} กม.</b> (~${seg.est_min} นาที)<br>AP รัศมี 40m ตลอดเส้น: <b>${seg.nearby_aps_40m.toLocaleString()} จุด</b><br>บทบาท: ${rt.role}`,
+        `<b>${rt.name}</b><br>${modeLbl}: <b>${seg.distance_km.toFixed(2)} กม.</b> (~${seg.est_min} นาที)<br>AP รัศมี 40m: <b>${seg.nearby_aps_40m.toLocaleString()} จุด</b>`,
         { sticky: true }
       );
       presetRouteLayer.addLayer(line);
 
       rt.waypoints.forEach((wp, idx) => {
         const m = L.circleMarker([wp.lat, wp.lng], {
-          radius: idx === 0 || idx === rt.waypoints.length - 1 ? 7 : 4.5,
+          radius: idx === 0 || idx === rt.waypoints.length - 1 ? 6 : 4,
           fillColor: rt.color,
           color: '#ffffff',
-          weight: 2,
-          fillOpacity: 1
+          weight: 1.8,
+          fillOpacity: 0.95
         });
         m.bindTooltip(`<b>${rt.id} จุดที่ ${idx + 1}</b> — ${wp.label}`, { direction: 'top' });
         presetRouteLayer.addLayer(m);
@@ -175,14 +178,9 @@ function renderPresetRoutes() {
     return;
   }
 
-  // Fallback to straight lines if preset_routes_data.js not loaded
   PRESET_ROUTES.forEach(rt => {
-    const latlngs = rt.points.map(p => [p[0], p[1]]);
-    const line = L.polyline(latlngs, {
-      color: rt.color,
-      weight: 4.5,
-      opacity: 0.9,
-      dashArray: rt.dashArray || null
+    const line = L.polyline(rt.points.map(p => [p[0], p[1]]), {
+      color: rt.color, weight: 4, opacity: 0.72, dashArray: rt.dashArray || null
     });
     line.bindTooltip(`<b>${rt.name}</b>`, { sticky: true });
     presetRouteLayer.addLayer(line);
@@ -193,11 +191,11 @@ function renderBoundary() {
   boundaryLayer.clearLayers();
   if (!document.getElementById('toggle-boundary')?.checked) return;
   const rect = L.rectangle(SUAN_SAK_BOUNDS, {
-    color: '#f59e0b',
-    weight: 2.5,
+    color: '#d4af37',
+    weight: 2,
     dashArray: '8, 6',
-    fillColor: '#f59e0b',
-    fillOpacity: 0.04
+    fillColor: '#d4af37',
+    fillOpacity: 0.03
   });
   rect.bindTooltip('ขอบเขตพื้นที่ศึกษา: มช. เขตสวนสัก', { sticky: true });
   boundaryLayer.addLayer(rect);
@@ -205,10 +203,7 @@ function renderBoundary() {
 
 function getFilteredAPs() {
   const src = document.getElementById('filter-ap-source')?.value || 'ALL';
-  return suanSakAps.filter(ap => {
-    if (src !== 'ALL' && ap.source !== src) return false;
-    return true;
-  });
+  return suanSakAps.filter(ap => src === 'ALL' || ap.source === src);
 }
 
 function renderApLayers() {
@@ -228,29 +223,20 @@ function renderApLayers() {
   if (document.getElementById('toggle-ap-heat')?.checked && window.L.heatLayer && aps.length) {
     const pts = aps.map(a => [a.lat, a.lng, a.status === 'up' ? 0.6 : 0.2]);
     apHeatLayer = L.heatLayer(pts, {
-      radius: 16,
-      blur: 14,
-      maxZoom: 18,
-      gradient: { 0.2: '#0ea5e9', 0.5: '#22c55e', 0.8: '#eab308', 1.0: '#ef4444' }
+      radius: 16, blur: 14, maxZoom: 18,
+      gradient: { 0.2: '#0ea5e9', 0.5: '#10b981', 0.8: '#eab308', 1.0: '#ef4444' }
     }).addTo(map);
   }
 
   if (document.getElementById('toggle-ap-pins')?.checked) {
     const canvasRenderer = L.canvas({ padding: 0.5 });
     aps.forEach(ap => {
-      const color = ap.status !== 'up' ? '#64748b' : (ap.source === 'dorm' ? '#a855f7' : '#06b6d4');
+      const color = ap.status !== 'up' ? '#64748b' : (ap.source === 'dorm' ? '#c084fc' : '#38bdf8');
       const m = L.circleMarker([ap.lat, ap.lng], {
-        renderer: canvasRenderer,
-        radius: 3.5,
-        fillColor: color,
-        color: '#0f172a',
-        weight: 0.6,
-        fillOpacity: 0.85
+        renderer: canvasRenderer, radius: 3.2,
+        fillColor: color, color: '#0f172a', weight: 0.5, fillOpacity: 0.85
       });
-      m.bindTooltip(
-        `<b>${ap.ap_name}</b><br>MAC: ${ap.ap_mac}<br>Building: ${ap.building_code} (${ap.source})<br>Status: ${ap.status}`,
-        { direction: 'top' }
-      );
+      m.bindTooltip(`<b>${ap.ap_name}</b><br>MAC: ${ap.ap_mac}<br>Building: ${ap.building_code}`, { direction: 'top' });
       apPinLayer.addLayer(m);
     });
   }
@@ -258,13 +244,11 @@ function renderApLayers() {
 
 function countAPsNearRoute(waypoints, radiusMeters = 40) {
   if (waypoints.length < 2 || suanSakAps.length === 0) return 0;
-  // Sample points every ~25m along route segments
   const samplePts = [];
   for (let i = 0; i < waypoints.length - 1; i++) {
     const [a1, o1] = waypoints[i];
     const [a2, o2] = waypoints[i + 1];
-    const segLen = haversineMeters(a1, o1, a2, o2);
-    const steps = Math.max(1, Math.ceil(segLen / 25));
+    const steps = Math.max(1, Math.ceil(haversineMeters(a1, o1, a2, o2) / 25));
     for (let s = 0; s <= steps; s++) {
       const t = s / steps;
       samplePts.push([a1 + (a2 - a1) * t, o1 + (o2 - o1) * t]);
@@ -272,7 +256,7 @@ function countAPsNearRoute(waypoints, radiusMeters = 40) {
   }
   const aps = getFilteredAPs().filter(a => a.status === 'up');
   let matched = 0;
-  const degPad = 0.0005; // ~55m fast prefilter
+  const degPad = 0.0005;
   for (const ap of aps) {
     for (const [lat, lng] of samplePts) {
       if (Math.abs(ap.lat - lat) > degPad || Math.abs(ap.lng - lng) > degPad) continue;
@@ -290,23 +274,18 @@ function renderPlannedRoute() {
   let totalMeters = 0;
   for (let i = 0; i < plannedWaypoints.length; i++) {
     const [lat, lng] = plannedWaypoints[i];
-    if (i > 0) {
-      totalMeters += haversineMeters(plannedWaypoints[i - 1][0], plannedWaypoints[i - 1][1], lat, lng);
-    }
+    if (i > 0) totalMeters += haversineMeters(plannedWaypoints[i - 1][0], plannedWaypoints[i - 1][1], lat, lng);
     const dot = L.circleMarker([lat, lng], {
       radius: i === 0 ? 7 : 5,
-      fillColor: i === 0 ? '#22c55e' : '#f97316',
-      color: '#ffffff',
-      weight: 2,
-      fillOpacity: 1
+      fillColor: i === 0 ? '#10b981' : '#d4af37',
+      color: '#ffffff', weight: 2, fillOpacity: 1
     });
     dot.bindTooltip(`จุดที่ ${i + 1} (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
     plannerLayer.addLayer(dot);
   }
   if (plannedWaypoints.length >= 2) {
-    L.polyline(plannedWaypoints, { color: '#f97316', weight: 4, opacity: 0.9 }).addTo(plannerLayer);
+    L.polyline(plannedWaypoints, { color: '#d4af37', weight: 4, opacity: 0.9 }).addTo(plannerLayer);
   }
-
   const km = totalMeters / 1000;
   const walkMin = Math.round((km / 4.5) * 60);
   const motoMin = Math.max(km > 0 ? 1 : 0, Math.round((km / 25.0) * 60));
@@ -324,10 +303,7 @@ function exportPlannedRoute() {
   }
   let totalMeters = 0;
   for (let i = 1; i < plannedWaypoints.length; i++) {
-    totalMeters += haversineMeters(
-      plannedWaypoints[i - 1][0], plannedWaypoints[i - 1][1],
-      plannedWaypoints[i][0], plannedWaypoints[i][1]
-    );
+    totalMeters += haversineMeters(plannedWaypoints[i - 1][0], plannedWaypoints[i - 1][1], plannedWaypoints[i][0], plannedWaypoints[i][1]);
   }
   const payload = {
     name: `CMU_SuanSak_Route_${new Date().toISOString().slice(0, 10)}`,
@@ -343,8 +319,8 @@ function exportPlannedRoute() {
   a.click();
 }
 
-// 2. Process & Ingest Raw Points
-function ingestPoints(records) {
+// 2. Multi-File Ingestion & Per-File Toggle State
+function normalizeRecords(records, fileId, fileName, fileColor) {
   if (!Array.isArray(records)) {
     if (typeof records === 'object' && records !== null) {
       if (Array.isArray(records.logs)) records = records.logs;
@@ -356,41 +332,152 @@ function ingestPoints(records) {
   }
 
   const validPoints = [];
-
   records.forEach((r, idx) => {
     const lat = parseFloat(r.lat ?? r.latitude);
     const lon = parseFloat(r.lon ?? r.lng ?? r.longitude);
     const rawRssi = r.rssi ?? r.rssi_raw;
     const rssi = rawRssi !== undefined && rawRssi !== '' ? parseFloat(rawRssi) : -99;
+    const rawMode = String(r.user_label_mode || r.mode || '-').trim().toLowerCase();
+    const mode = rawMode.startsWith('walk') ? 'walk' : (rawMode.startsWith('moto') ? 'moto' : rawMode);
 
     if (!isNaN(lat) && !isNaN(lon) && lat !== 0 && lon !== 0) {
       validPoints.push({
-        id: r.id || `pt_${idx}_${Date.now()}`,
-        lat: lat,
-        lon: lon,
+        id: r.id || `${fileId}_pt_${idx}`,
+        fileId,
+        fileName,
+        fileColor,
+        lat,
+        lon,
         rssi: Math.round(rssi),
         ssid: r.ssid || 'Unknown SSID',
         bssid: r.bssid || '-',
-        trip_id: r.trip_id || r.tripId || 'DEFAULT_TRIP',
+        trip_id: r.trip_id || r.tripId || fileName.replace(/\.(csv|json)$/i, ''),
         participant_id: r.participant_id || r.participantId || r.userId || 'anonymous',
         platform: r.platform || '-',
         speed: parseFloat(r.speed || 0),
         accuracy: parseFloat(r.accuracy || 0),
-        mode: r.user_label_mode || r.mode || '-',
-        timestamp: r.timestamp || r.time || new Date().toISOString()
+        mode,
+        note: r.note || '',
+        timestamp: r.timestamp || r.time || r.t_iso || ''
       });
     }
   });
+  return validPoints;
+}
 
-  if (validPoints.length === 0) {
-    alert('ไม่พบข้อมูลพิกัด (lat/lon) ที่ถูกต้องในไฟล์หรือข้อมูลที่เลือก');
+function summarizeFileMeta(points) {
+  const seq = [];
+  let note = '';
+  points.forEach(p => {
+    if (!note && p.note) note = p.note;
+    if (p.mode === 'walk' || p.mode === 'moto') {
+      if (seq[seq.length - 1] !== p.mode) seq.push(p.mode);
+    }
+  });
+  return { pattern: seq.join('→') || '-', note };
+}
+
+function addFileEntries(entries) {
+  let addedAny = false;
+  entries.forEach(({ name, records }) => {
+    const existingIdx = uploadedFiles.findIndex(f => f.name === name);
+    const color = existingIdx >= 0
+      ? uploadedFiles[existingIdx].color
+      : FILE_PALETTE[uploadedFiles.length % FILE_PALETTE.length];
+    const fileId = existingIdx >= 0 ? uploadedFiles[existingIdx].id : `file_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const pts = normalizeRecords(records, fileId, name, color);
+    if (!pts.length) return;
+
+    const { pattern, note } = summarizeFileMeta(pts);
+    const entry = { id: fileId, name, color, visible: true, points: pts, pattern, note };
+    if (existingIdx >= 0) uploadedFiles[existingIdx] = entry;
+    else uploadedFiles.push(entry);
+    addedAny = true;
+  });
+
+  if (!addedAny) {
+    alert('ไม่พบข้อมูลพิกัด (lat/lon) ที่ถูกต้องในไฟล์ที่เลือก');
     return;
   }
 
-  allTelemetryData = validPoints;
+  renderUploadedFileList();
+  rebuildVisibleTelemetry(true);
+}
+
+function renderUploadedFileList() {
+  const manager = document.getElementById('file-manager');
+  const listEl = document.getElementById('uploaded-file-list');
+  const badge = document.getElementById('uploaded-files-badge');
+
+  const visibleCount = uploadedFiles.filter(f => f.visible).length;
+  if (badge) {
+    badge.textContent = uploadedFiles.length ? `${visibleCount}/${uploadedFiles.length} ไฟล์` : '0 ไฟล์';
+  }
+  if (!uploadedFiles.length) {
+    if (manager) manager.style.display = 'none';
+    if (listEl) listEl.innerHTML = '';
+    return;
+  }
+
+  if (manager) manager.style.display = 'flex';
+  listEl.innerHTML = '';
+
+  uploadedFiles.forEach(file => {
+    const row = document.createElement('div');
+    row.className = 'file-item' + (file.visible ? '' : ' is-hidden');
+
+    const titleText = file.note ? `${file.note} · ${file.name}` : file.name;
+    row.innerHTML = `
+      <label class="toggle-switch sm" title="เปิด/ปิดไฟล์นี้">
+        <input type="checkbox" class="file-vis-chk" ${file.visible ? 'checked' : ''}>
+        <span class="toggle-slider"></span>
+      </label>
+      <span class="file-color-dot" style="background:${file.color}; color:${file.color};"></span>
+      <div class="file-info" title="${file.name}">
+        <div class="file-name">${titleText}</div>
+        <div class="file-meta">${file.points.length.toLocaleString()} จุด · ${file.pattern}</div>
+      </div>
+      <div class="file-item-btns">
+        <button type="button" class="btn-icon-xs zoom" title="ซูมไปไฟล์นี้">🎯</button>
+        <button type="button" class="btn-icon-xs del" title="ลบไฟล์นี้">×</button>
+      </div>
+    `;
+
+    row.querySelector('.file-vis-chk').addEventListener('change', (e) => {
+      file.visible = e.target.checked;
+      row.classList.toggle('is-hidden', !file.visible);
+      if (badge) badge.textContent = `${uploadedFiles.filter(f => f.visible).length}/${uploadedFiles.length} ไฟล์`;
+      rebuildVisibleTelemetry(false);
+    });
+
+    row.querySelector('.zoom').addEventListener('click', () => {
+      if (!file.visible) {
+        file.visible = true;
+        renderUploadedFileList();
+        rebuildVisibleTelemetry(false);
+      }
+      const b = L.latLngBounds(file.points.map(p => [p.lat, p.lon]));
+      map.fitBounds(b, { padding: [55, 55], maxZoom: 18 });
+    });
+
+    row.querySelector('.del').addEventListener('click', () => {
+      uploadedFiles = uploadedFiles.filter(f => f.id !== file.id);
+      renderUploadedFileList();
+      rebuildVisibleTelemetry(false);
+    });
+
+    listEl.appendChild(row);
+  });
+}
+
+function rebuildVisibleTelemetry(autoFit = false) {
+  allTelemetryData = [];
+  uploadedFiles.forEach(f => {
+    if (f.visible) allTelemetryData.push(...f.points);
+  });
   updateFilterDropdowns();
   applyFiltersAndRender();
-  fitBounds();
+  if (autoFit && filteredData.length) fitBounds();
 }
 
 // 3. Update Dropdown Options
@@ -403,9 +490,9 @@ function updateFilterDropdowns() {
   const ssids = [...new Set(allTelemetryData.map(d => d.ssid))].filter(Boolean);
   const users = [...new Set(allTelemetryData.map(d => d.participant_id))].filter(Boolean);
 
-  populateSelect(tripSelect, trips, '-- แสดงทุก Trip --');
-  populateSelect(ssidSelect, ssids, '-- ทุก SSID --');
-  populateSelect(userSelect, users, '-- ทุก User --');
+  populateSelect(tripSelect, trips, 'ทุก Trip');
+  populateSelect(ssidSelect, ssids, 'ทุก SSID');
+  populateSelect(userSelect, users, 'ทุก User');
 }
 
 function populateSelect(elem, items, defaultText) {
@@ -417,29 +504,30 @@ function populateSelect(elem, items, defaultText) {
     opt.textContent = item;
     elem.appendChild(opt);
   });
-  if (items.includes(currentVal)) {
-    elem.value = currentVal;
-  }
+  if (items.includes(currentVal)) elem.value = currentVal;
 }
 
 // 4. Apply Filters & Render
 function applyFiltersAndRender() {
   const tripFilter = document.getElementById('filter-trip').value;
+  const modeFilter = document.getElementById('filter-mode').value;
   const ssidFilter = document.getElementById('filter-ssid').value;
   const userFilter = document.getElementById('filter-user').value;
+  const lineColorMode = document.getElementById('filter-line-color').value;
   const minRssi = parseFloat(document.getElementById('filter-rssi-min').value);
   const showRoute = document.getElementById('toggle-route').checked;
+  const showMarkers = document.getElementById('toggle-markers').checked;
   const showHeatmap = document.getElementById('toggle-heatmap').checked;
 
   filteredData = allTelemetryData.filter(d => {
     if (tripFilter !== 'ALL' && d.trip_id !== tripFilter) return false;
+    if (modeFilter !== 'ALL' && d.mode !== modeFilter) return false;
     if (ssidFilter !== 'ALL' && d.ssid !== ssidFilter) return false;
     if (userFilter !== 'ALL' && d.participant_id !== userFilter) return false;
     if (d.rssi < minRssi) return false;
     return true;
   });
 
-  // Render on Map
   markerLayer.clearLayers();
   routeLayer.clearLayers();
   if (heatLayer) {
@@ -452,66 +540,79 @@ function applyFiltersAndRender() {
     return;
   }
 
-  // Draw Heatmap Mode
+  // Heatmap
   if (showHeatmap && window.L.heatLayer) {
     const heatPoints = filteredData.map(d => [d.lat, d.lon, normalizeRssiHeat(d.rssi)]);
     heatLayer = L.heatLayer(heatPoints, {
-      radius: 25,
-      blur: 15,
-      maxZoom: 18,
-      gradient: {
-        0.2: '#ef4444',
-        0.5: '#eab308',
-        0.8: '#3b82f6',
-        1.0: '#22c55e'
-      }
+      radius: 22, blur: 15, maxZoom: 18,
+      gradient: { 0.2: '#f43f5e', 0.5: '#f59e0b', 0.8: '#38bdf8', 1.0: '#10b981' }
     }).addTo(map);
   }
 
-  // Draw Circle Markers
-  filteredData.forEach(pt => {
-    const color = getRssiColor(pt.rssi);
-    const marker = L.circleMarker([pt.lat, pt.lon], {
-      radius: 6,
-      fillColor: color,
-      color: '#ffffff',
-      weight: 1.5,
-      opacity: 0.9,
-      fillOpacity: 0.85
-    });
-
-    marker.on('click', () => showPointInspector(pt));
-    marker.bindTooltip(`<b>${pt.ssid}</b><br>RSSI: ${pt.rssi} dBm`, { direction: 'top', offset: [0, -6] });
-    markerLayer.addLayer(marker);
-  });
-
-  // Draw Polyline Route if enabled
+  // Polylines (grouped per file so lines never jump across files)
   if (showRoute) {
-    // Group by trip_id to draw separate lines
-    const tripGroups = {};
+    const byFile = new Map();
     filteredData.forEach(pt => {
-      if (!tripGroups[pt.trip_id]) tripGroups[pt.trip_id] = [];
-      tripGroups[pt.trip_id].push([pt.lat, pt.lon]);
+      if (!byFile.has(pt.fileId)) byFile.set(pt.fileId, []);
+      byFile.get(pt.fileId).push(pt);
     });
 
-    Object.keys(tripGroups).forEach(tripId => {
-      const coords = tripGroups[tripId];
-      if (coords.length > 1) {
-        const polyline = L.polyline(coords, {
-          color: '#38bdf8',
-          weight: 3,
-          opacity: 0.7,
-          dashArray: '4, 6'
-        });
-        routeLayer.addLayer(polyline);
+    byFile.forEach(pts => {
+      if (pts.length < 2) return;
+      if (lineColorMode === 'mode') {
+        let segCoords = [[pts[0].lat, pts[0].lon]];
+        let curMode = pts[0].mode;
+        const flushSeg = () => {
+          if (segCoords.length < 2) return;
+          const col = curMode === 'walk' ? '#10b981' : (curMode === 'moto' ? '#f97316' : '#ebd07a');
+          const pl = L.polyline(segCoords, { color: col, weight: 4.2, opacity: 0.9 });
+          pl.bindTooltip(`<b>${pts[0].fileName}</b><br>โหมด: ${curMode}`, { sticky: true });
+          routeLayer.addLayer(pl);
+        };
+        for (let i = 1; i < pts.length; i++) {
+          const c = [pts[i].lat, pts[i].lon];
+          if (pts[i].mode === curMode) {
+            segCoords.push(c);
+          } else {
+            segCoords.push(c);
+            flushSeg();
+            curMode = pts[i].mode;
+            segCoords = [c];
+          }
+        }
+        flushSeg();
+      } else {
+        const col = lineColorMode === 'gold' ? '#ebd07a' : pts[0].fileColor;
+        const pl = L.polyline(pts.map(p => [p.lat, p.lon]), { color: col, weight: 4, opacity: 0.88 });
+        pl.bindTooltip(`<b>${pts[0].fileName}</b> (${pts.length} จุด)`, { sticky: true });
+        routeLayer.addLayer(pl);
       }
+    });
+  }
+
+  // Data Point Markers (Canvas renderer for smooth multi-file performance)
+  if (showMarkers) {
+    const canvasRenderer = L.canvas({ padding: 0.5 });
+    filteredData.forEach(pt => {
+      const marker = L.circleMarker([pt.lat, pt.lon], {
+        renderer: canvasRenderer,
+        radius: 5,
+        fillColor: getRssiColor(pt.rssi),
+        color: '#0b0d12',
+        weight: 1.2,
+        opacity: 0.95,
+        fillOpacity: 0.9
+      });
+      marker.on('click', () => showPointInspector(pt));
+      marker.bindTooltip(`<b>${pt.fileName}</b><br>RSSI: ${pt.rssi} dBm · ${pt.mode}`, { direction: 'top', offset: [0, -6] });
+      markerLayer.addLayer(marker);
     });
   }
 
   updateSummaryStats();
 }
 
-// 5. Update Metrics Display
+// 5. Summary Stats
 function updateSummaryStats() {
   const pointsEl = document.getElementById('stat-points');
   const avgEl = document.getElementById('stat-avg-rssi');
@@ -519,8 +620,7 @@ function updateSummaryStats() {
   const worstEl = document.getElementById('stat-worst-rssi');
 
   pointsEl.textContent = filteredData.length.toLocaleString();
-
-  if (filteredData.length === 0) {
+  if (!filteredData.length) {
     avgEl.textContent = '--';
     bestEl.textContent = '--';
     worstEl.textContent = '--';
@@ -528,187 +628,152 @@ function updateSummaryStats() {
   }
 
   const rssiValues = filteredData.map(d => d.rssi);
-  const sum = rssiValues.reduce((a, b) => a + b, 0);
-  const avg = Math.round(sum / rssiValues.length);
-  const best = Math.max(...rssiValues);
-  const worst = Math.min(...rssiValues);
-
+  const avg = Math.round(rssiValues.reduce((a, b) => a + b, 0) / rssiValues.length);
   avgEl.textContent = `${avg} dBm`;
-  bestEl.textContent = `${best} dBm`;
-  worstEl.textContent = `${worst} dBm`;
+  bestEl.textContent = `${Math.max(...rssiValues)} dBm`;
+  worstEl.textContent = `${Math.min(...rssiValues)} dBm`;
 }
 
-// 6. Point Inspector Overlay
+// 6. Point Inspector
 function showPointInspector(pt) {
   const inspector = document.getElementById('point-inspector');
   const content = document.getElementById('inspector-content');
-
   content.innerHTML = `
-    <div class="inspect-row"><span class="inspect-lbl">SSID:</span><span class="inspect-val">${pt.ssid}</span></div>
-    <div class="inspect-row"><span class="inspect-lbl">RSSI:</span><span class="inspect-val" style="color: ${getRssiColor(pt.rssi)}">${pt.rssi} dBm</span></div>
-    <div class="inspect-row"><span class="inspect-lbl">Trip ID:</span><span class="inspect-val">${pt.trip_id}</span></div>
-    <div class="inspect-row"><span class="inspect-lbl">User ID:</span><span class="inspect-val">${pt.participant_id}</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">ไฟล์:</span><span class="inspect-val">${pt.fileName}</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">RSSI:</span><span class="inspect-val" style="color:${getRssiColor(pt.rssi)}">${pt.rssi} dBm</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">SSID / BSSID:</span><span class="inspect-val">${pt.ssid} · ${pt.bssid}</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">Trip / Note:</span><span class="inspect-val">${pt.note || pt.trip_id}</span></div>
     <div class="inspect-row"><span class="inspect-lbl">Mode:</span><span class="inspect-val">${pt.mode}</span></div>
-    <div class="inspect-row"><span class="inspect-lbl">ความเร็ว:</span><span class="inspect-val">${(pt.speed * 3.6).toFixed(1)} km/h</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">ความเร็ว:</span><span class="inspect-val">${pt.speed.toFixed(1)} km/h</span></div>
     <div class="inspect-row"><span class="inspect-lbl">พิกัด GPS:</span><span class="inspect-val">${pt.lat.toFixed(6)}, ${pt.lon.toFixed(6)}</span></div>
-    <div class="inspect-row"><span class="inspect-lbl">เวลา:</span><span class="inspect-val">${pt.timestamp}</span></div>
   `;
-
   inspector.style.display = 'block';
 }
 
-// 7. Auto Zoom / Fit Bounds
 function fitBounds() {
-  if (filteredData.length === 0) return;
+  if (!filteredData.length) return;
   const bounds = L.latLngBounds(filteredData.map(d => [d.lat, d.lon]));
-  map.fitBounds(bounds, { padding: [50, 50], maxZoom: 18 });
+  map.fitBounds(bounds, { padding: [55, 55], maxZoom: 18 });
 }
 
-// 8. CSV Parsing Helper
 function parseCSV(text) {
   const lines = text.trim().split(/\r\n|\n/);
   if (lines.length < 2) return [];
-
   const headers = lines[0].split(',').map(h => h.trim().replace(/^["']|["']$/g, '').toLowerCase());
   const results = [];
-
   for (let i = 1; i < lines.length; i++) {
     const rawLine = lines[i].trim();
     if (!rawLine) continue;
     const values = rawLine.split(',').map(v => v.trim().replace(/^["']|["']$/g, ''));
     const entry = {};
-    headers.forEach((h, idx) => {
-      entry[h] = values[idx];
-    });
+    headers.forEach((h, idx) => { entry[h] = values[idx]; });
     results.push(entry);
   }
   return results;
 }
 
-// 9. Load Demo Data if empty
-function loadDemoTrip() {
-  const baseLat = 13.7563;
-  const baseLon = 100.5018;
-  const demoPoints = [];
-  const now = Date.now();
-
-  for (let i = 0; i < 40; i++) {
-    const progress = i / 40;
-    const lat = baseLat + (i * 0.00035) + (Math.sin(i / 3) * 0.0001);
-    const lon = baseLon + (i * 0.00045) + (Math.cos(i / 3) * 0.0001);
-    const rssi = Math.round(-50 - (i * 0.8) + (Math.sin(i) * 8));
-
-    demoPoints.push({
-      trip_id: 'DEMO_TRIP_01',
-      participant_id: 'DEMO_STUDENT',
-      ssid: i < 20 ? 'Campus_WiFi_5G' : 'Eduroam',
-      rssi: rssi,
-      lat: lat,
-      lon: lon,
-      speed: 1.2 + Math.random() * 0.5,
-      accuracy: 4.5,
-      mode: 'walking',
-      timestamp: new Date(now + i * 3000).toISOString()
-    });
-  }
-
-  ingestPoints(demoPoints);
-}
-
-// 10. Event Listeners Setup
+// 7. Events
 function setupEvents() {
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('file-input');
 
   dropzone.addEventListener('click', () => fileInput.click());
-
-  dropzone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropzone.classList.add('dragover');
-  });
-
+  dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
   dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-
   dropzone.addEventListener('drop', (e) => {
     e.preventDefault();
     dropzone.classList.remove('dragover');
     if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
   });
-
   fileInput.addEventListener('change', (e) => {
     if (e.target.files.length) handleFiles(e.target.files);
+    fileInput.value = ''; // allow re-selecting same files later
   });
 
   function handleFiles(files) {
-    Array.from(files).forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const content = event.target.result;
-        if (file.name.endsWith('.json')) {
-          try {
-            const data = JSON.parse(content);
-            ingestPoints(data);
-          } catch (err) {
-            alert(`ไม่สามารถอ่านไฟล์ JSON ได้: ${err.message}`);
+    const fileArr = Array.from(files);
+    Promise.all(
+      fileArr.map(file => new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const content = event.target.result;
+          const lname = file.name.toLowerCase();
+          if (lname.endsWith('.json')) {
+            try { resolve({ name: file.name, records: JSON.parse(content) }); }
+            catch (err) { alert(`อ่าน JSON ไม่ได้ (${file.name}): ${err.message}`); resolve(null); }
+          } else if (lname.endsWith('.csv')) {
+            resolve({ name: file.name, records: parseCSV(content) });
+          } else {
+            resolve(null);
           }
-        } else if (file.name.endsWith('.csv')) {
-          const data = parseCSV(content);
-          ingestPoints(data);
-        }
-      };
-      reader.readAsText(file);
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsText(file);
+      }))
+    ).then(results => {
+      const valid = results.filter(Boolean);
+      if (valid.length) addFileEntries(valid);
     });
   }
 
-  // API Fetch
-  document.getElementById('btn-fetch-api').addEventListener('click', async () => {
-    const url = document.getElementById('api-url').value.trim();
-    if (!url) return;
-    try {
-      const btn = document.getElementById('btn-fetch-api');
-      btn.textContent = 'กำลังโหลด...';
-      const res = await fetch(url);
-      const data = await res.json();
-      ingestPoints(data);
-      btn.textContent = 'ดึงข้อมูล';
-    } catch (err) {
-      alert(`ดึงข้อมูลไม่สำเร็จ: ${err.message}\n(ตรวจสอบว่าเซิร์ฟเวอร์เปิดอยู่และรองรับ CORS)`);
-      document.getElementById('btn-fetch-api').textContent = 'ดึงข้อมูล';
-    }
+  // Per-file batch actions
+  document.getElementById('btn-files-show-all')?.addEventListener('click', () => {
+    uploadedFiles.forEach(f => { f.visible = true; });
+    renderUploadedFileList();
+    rebuildVisibleTelemetry(true);
   });
-
-  // Filter Changes
-  document.getElementById('filter-trip').addEventListener('change', applyFiltersAndRender);
-  document.getElementById('filter-ssid').addEventListener('change', applyFiltersAndRender);
-  document.getElementById('filter-user').addEventListener('change', applyFiltersAndRender);
-  
-  const rssiSlider = document.getElementById('filter-rssi-min');
-  rssiSlider.addEventListener('input', (e) => {
-    document.getElementById('rssi-min-val').textContent = `${e.target.value} dBm`;
-    applyFiltersAndRender();
+  document.getElementById('btn-files-hide-all')?.addEventListener('click', () => {
+    uploadedFiles.forEach(f => { f.visible = false; });
+    renderUploadedFileList();
+    rebuildVisibleTelemetry(false);
   });
-
-  document.getElementById('toggle-route').addEventListener('change', applyFiltersAndRender);
-  document.getElementById('toggle-heatmap').addEventListener('change', applyFiltersAndRender);
-
-  // Map Tools
-  document.getElementById('btn-fit-bounds').addEventListener('click', fitBounds);
-  document.getElementById('btn-clear-map').addEventListener('click', () => {
+  const clearAll = () => {
+    uploadedFiles = [];
     allTelemetryData = [];
     filteredData = [];
     markerLayer.clearLayers();
     routeLayer.clearLayers();
-    if (heatLayer) map.removeLayer(heatLayer);
+    if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
+    renderUploadedFileList();
     updateFilterDropdowns();
     updateSummaryStats();
     document.getElementById('point-inspector').style.display = 'none';
+  };
+  document.getElementById('btn-files-clear-all')?.addEventListener('click', clearAll);
+  document.getElementById('btn-clear-map')?.addEventListener('click', clearAll);
+
+  // API Fetch
+  document.getElementById('btn-fetch-api')?.addEventListener('click', async () => {
+    const url = document.getElementById('api-url').value.trim();
+    if (!url) return;
+    const btn = document.getElementById('btn-fetch-api');
+    try {
+      btn.textContent = 'กำลังโหลด...';
+      const res = await fetch(url);
+      const data = await res.json();
+      addFileEntries([{ name: `API_${new Date().toLocaleTimeString('th-TH')}`, records: data }]);
+    } catch (err) {
+      alert(`ดึงข้อมูลไม่สำเร็จ: ${err.message}`);
+    } finally {
+      btn.textContent = 'ดึงข้อมูล';
+    }
   });
 
-  document.getElementById('btn-close-inspector').addEventListener('click', () => {
+  // Filters & toggles
+  ['filter-line-color', 'filter-trip', 'filter-mode', 'filter-ssid', 'filter-user', 'toggle-route', 'toggle-markers', 'toggle-heatmap']
+    .forEach(id => document.getElementById(id)?.addEventListener('change', applyFiltersAndRender));
+
+  document.getElementById('filter-rssi-min')?.addEventListener('input', (e) => {
+    document.getElementById('rssi-min-val').textContent = `${e.target.value} dBm`;
+    applyFiltersAndRender();
+  });
+
+  document.getElementById('btn-fit-bounds')?.addEventListener('click', fitBounds);
+  document.getElementById('btn-close-inspector')?.addEventListener('click', () => {
     document.getElementById('point-inspector').style.display = 'none';
   });
 
-  // CMU Suan Sak AP & Route Planner Events
+  // Suan Sak AP & Route Planner
   document.getElementById('filter-ap-source')?.addEventListener('change', () => {
     renderApLayers();
     if (plannedWaypoints.length >= 2) renderPlannedRoute();
@@ -718,18 +783,11 @@ function setupEvents() {
   document.getElementById('toggle-boundary')?.addEventListener('change', renderBoundary);
   document.getElementById('toggle-ap-heat')?.addEventListener('change', renderApLayers);
   document.getElementById('toggle-ap-pins')?.addEventListener('change', renderApLayers);
-  document.getElementById('btn-route-undo')?.addEventListener('click', () => {
-    plannedWaypoints.pop();
-    renderPlannedRoute();
-  });
-  document.getElementById('btn-route-clear')?.addEventListener('click', () => {
-    plannedWaypoints = [];
-    renderPlannedRoute();
-  });
+  document.getElementById('btn-route-undo')?.addEventListener('click', () => { plannedWaypoints.pop(); renderPlannedRoute(); });
+  document.getElementById('btn-route-clear')?.addEventListener('click', () => { plannedWaypoints = []; renderPlannedRoute(); });
   document.getElementById('btn-route-export')?.addEventListener('click', exportPlannedRoute);
 }
 
-// Bootstrap
 window.addEventListener('DOMContentLoaded', () => {
   initMap();
   setupEvents();
