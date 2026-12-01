@@ -504,28 +504,3 @@ body {
 .btn-mini.btn-accent:hover {
   background: #0ea5e9;
 }
-/* Collected Field Trips Overlay */
-.collected-card {
-  border-color: #0284c7;
-  background: linear-gradient(180deg, rgba(14, 165, 233, 0.12) 0%, var(--bg-card) 100%);
-}
-.collected-filter-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-.mode-legend-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.4rem;
-}
-.tag-walk {
-  background: rgba(34, 197, 94, 0.18);
-  color: #4ade80;
-  border: 1px solid #22c55e;
-}
-.tag-moto {
-  background: rgba(249, 115, 22, 0.18);
-  color: #fb923c;
-  border: 1px solid #f97316;
-}
