@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RSSI Map Visualizer — Luxury Edition</title>
+  <title>RSSI Map Visualizer — CMU Suan Sak</title>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -11,7 +11,7 @@
   <!-- Clean Modern Luxury Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
 </head>
@@ -28,31 +28,99 @@
           </div>
           <span class="brand-badge">PRO</span>
         </div>
-        <p class="brand-desc">วิเคราะห์สัญญาณ Wi-Fi RSSI, พิกัดเสา AP และเส้นทางหลายไฟล์</p>
+        <p class="brand-desc">Wi-Fi RSSI telemetry, 7,065 campus AP topology &amp; multi-file route inspector</p>
       </div>
 
-      <!-- 1. Multi-File Upload & Per-File Toggle Manager -->
+      <!-- 1. CMU Suan Sak APs & Preset Routes (Always Visible at Top) -->
       <section class="card-section card-featured">
         <div class="section-head">
-          <h3>1. อัปโหลดหลายไฟล์ &amp; สลับดูทีละไฟล์</h3>
-          <span class="pill-count font-mono" id="uploaded-files-badge">0 ไฟล์</span>
+          <h3>1. Campus APs &amp; Preset Routes</h3>
+          <span class="pill-count font-mono">7,065 APs</span>
+        </div>
+
+        <div class="ap-meta-line font-mono" id="ap-layer-stats">Loading Suan Sak APs...</div>
+
+        <div class="filter-grid-2">
+          <div class="form-group">
+            <label for="filter-ap-source">AP Group (JumboMap)</label>
+            <select id="filter-ap-source" class="select-clean">
+              <option value="ALL">All (Campus + Dorm)</option>
+              <option value="campus">Academic / Campus</option>
+              <option value="dorm">Dormitories</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="filter-route-profile">Route Profile (R1–R4)</label>
+            <select id="filter-route-profile" class="select-clean">
+              <option value="moto">🏍️ Motorcycle (Road)</option>
+              <option value="walk">🚶 Walking (Footpath)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toggle-group">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-preset-routes" checked>
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">Preset Routes R1–R4 (OSM Roads)</span>
+          </label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-boundary" checked>
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">Suan Sak Study Boundary</span>
+          </label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-ap-heat">
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">AP Density Heatmap (7,065 APs)</span>
+          </label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-ap-pins">
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">Show All Campus AP Pins</span>
+          </label>
+        </div>
+
+        <div class="planner-box">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-planner">
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">✏️ Road Trip Planner (Click Map)</span>
+          </label>
+          <div class="planner-stats font-mono" id="planner-stats">
+            Distance: 0.00 km | Walk: 0m | Moto: 0m<br>
+            APs within 40m: 0
+          </div>
+          <div class="planner-actions">
+            <button id="btn-route-undo" class="btn-lux-mini">↩ Undo</button>
+            <button id="btn-route-clear" class="btn-lux-mini">✕ Clear</button>
+            <button id="btn-route-export" class="btn-lux-mini btn-lux-gold">⬇ Export</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Multi-File Upload & Per-File Toggle Manager -->
+      <section class="card-section card-featured">
+        <div class="section-head">
+          <h3>2. Multi-File Upload &amp; Layer Toggles</h3>
+          <span class="pill-count font-mono" id="uploaded-files-badge">0 files</span>
         </div>
 
         <div class="file-dropzone" id="dropzone">
           <input type="file" id="file-input" accept=".json,.csv" multiple hidden>
           <div class="drop-content">
             <span class="drop-icon">✦</span>
-            <p><strong>คลิกเลือกหลายไฟล์พร้อมกัน</strong> หรือลาก CSV / JSON มาวาง</p>
-            <span class="drop-hint">เพิ่มไฟล์ซ้ำได้เรื่อยๆ ไม่ทับไฟล์เดิม • เปิด/ปิดดูแยกทีละไฟล์</span>
+            <p><strong>Click to select multiple files</strong> or drag CSV / JSON here</p>
+            <span class="drop-hint">Appends without overwriting • Toggle visibility per file</span>
           </div>
         </div>
 
         <!-- Per-File Toggle List -->
         <div class="file-manager" id="file-manager" style="display: none;">
           <div class="file-manager-actions">
-            <button type="button" id="btn-files-show-all" class="btn-lux-mini">เปิดทั้งหมด</button>
-            <button type="button" id="btn-files-hide-all" class="btn-lux-mini">ซ่อนทั้งหมด</button>
-            <button type="button" id="btn-files-clear-all" class="btn-lux-mini btn-lux-danger">ล้างทั้งหมด</button>
+            <button type="button" id="btn-files-show-all" class="btn-lux-mini">Show All</button>
+            <button type="button" id="btn-files-hide-all" class="btn-lux-mini">Hide All</button>
+            <button type="button" id="btn-files-clear-all" class="btn-lux-mini btn-lux-danger">Clear Files</button>
           </div>
           <div class="file-list" id="uploaded-file-list">
             <!-- Populated dynamically per file -->
@@ -60,40 +128,40 @@
         </div>
 
         <details class="mini-accordion">
-          <summary>เชื่อมต่อ Server API (ตัวเลือกเสริม)</summary>
+          <summary>Fetch from Server API (Optional)</summary>
           <div class="url-input-group">
             <div class="input-inline">
               <input type="text" id="api-url" placeholder="http://localhost:3000/api/logs" value="http://localhost:3000/api/logs">
-              <button id="btn-fetch-api" class="btn-gold">ดึงข้อมูล</button>
+              <button id="btn-fetch-api" class="btn-gold">Fetch</button>
             </div>
           </div>
         </details>
       </section>
 
-      <!-- 2. Display & Filters -->
+      <!-- 3. Display & Filters -->
       <section class="card-section">
-        <h3>2. การแสดงผลและตัวกรอง</h3>
+        <h3>3. Display &amp; Filters</h3>
 
         <div class="form-group">
-          <label for="filter-line-color">สีเส้นทาง (Route Line Color):</label>
+          <label for="filter-line-color">Route Line Color</label>
           <select id="filter-line-color" class="select-clean">
-            <option value="file">🎨 แยกสีตามแต่ละไฟล์</option>
-            <option value="mode">🚶 เดิน (เขียว) / 🏍️ มอไซค์ (ส้ม)</option>
-            <option value="gold">✨ สีแชมเปญโกลด์เดียวทั้งหมด</option>
+            <option value="file">🎨 Distinct Color per File</option>
+            <option value="mode">🚶 Walk (Green) / 🏍️ Moto (Orange)</option>
+            <option value="gold">✨ Unified Champagne Gold</option>
           </select>
         </div>
 
         <div class="filter-grid-2">
           <div class="form-group">
-            <label for="filter-trip">Trip ID:</label>
+            <label for="filter-trip">Trip ID</label>
             <select id="filter-trip" class="select-clean">
-              <option value="ALL">ทุก Trip</option>
+              <option value="ALL">All Trips</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="filter-mode">โหมดเดินทาง:</label>
+            <label for="filter-mode">Travel Mode</label>
             <select id="filter-mode" class="select-clean">
-              <option value="ALL">ทุกโหมด</option>
+              <option value="ALL">All Modes</option>
               <option value="walk">🚶 Walk</option>
               <option value="moto">🏍️ Moto</option>
             </select>
@@ -102,22 +170,22 @@
 
         <div class="filter-grid-2">
           <div class="form-group">
-            <label for="filter-ssid">SSID:</label>
+            <label for="filter-ssid">SSID</label>
             <select id="filter-ssid" class="select-clean">
-              <option value="ALL">ทุก SSID</option>
+              <option value="ALL">All SSIDs</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="filter-user">User ID:</label>
+            <label for="filter-user">Participant ID</label>
             <select id="filter-user" class="select-clean">
-              <option value="ALL">ทุก User</option>
+              <option value="ALL">All Users</option>
             </select>
           </div>
         </div>
 
         <div class="form-group">
           <div class="range-header">
-            <label>สัญญาณ RSSI ขั้นต่ำ:</label>
+            <label>Minimum RSSI Threshold</label>
             <span id="rssi-min-val" class="font-mono text-gold">-100 dBm</span>
           </div>
           <input type="range" id="filter-rssi-min" min="-100" max="-30" value="-100" class="slider-clean">
@@ -127,119 +195,50 @@
           <label class="toggle-switch">
             <input type="checkbox" id="toggle-route" checked>
             <span class="toggle-slider"></span>
-            <span class="toggle-label">เส้นทางเดินทาง (Route Line)</span>
+            <span class="toggle-label">Route Polyline</span>
           </label>
           <label class="toggle-switch">
             <input type="checkbox" id="toggle-markers" checked>
             <span class="toggle-slider"></span>
-            <span class="toggle-label">แสดงจุดวัด RSSI (Data Points)</span>
+            <span class="toggle-label">RSSI Data Points</span>
           </label>
           <label class="toggle-switch">
             <input type="checkbox" id="toggle-heatmap">
             <span class="toggle-slider"></span>
-            <span class="toggle-label">โหมดความแรงสัญญาณ (Heatmap)</span>
+            <span class="toggle-label">RSSI Signal Heatmap</span>
           </label>
         </div>
       </section>
 
-      <!-- 3. Summary KPIs -->
+      <!-- 4. Telemetry Summary -->
       <section class="card-section">
-        <h3>3. สรุปข้อมูลที่กำลังแสดง</h3>
+        <h3>4. Visible Summary</h3>
         <div class="stats-grid">
           <div class="stat-box">
-            <span class="stat-lbl">จุดที่แสดง</span>
+            <span class="stat-lbl">Points Shown</span>
             <span class="stat-num font-mono" id="stat-points">0</span>
           </div>
           <div class="stat-box">
-            <span class="stat-lbl">RSSI เฉลี่ย</span>
+            <span class="stat-lbl">Avg RSSI</span>
             <span class="stat-num font-mono text-gold" id="stat-avg-rssi">--</span>
           </div>
           <div class="stat-box">
-            <span class="stat-lbl">RSSI ดีสุด</span>
+            <span class="stat-lbl">Best RSSI</span>
             <span class="stat-num font-mono text-good" id="stat-best-rssi">--</span>
           </div>
           <div class="stat-box">
-            <span class="stat-lbl">RSSI ต่ำสุด</span>
+            <span class="stat-lbl">Worst RSSI</span>
             <span class="stat-num font-mono text-weak" id="stat-worst-rssi">--</span>
           </div>
         </div>
 
         <div class="legend-items">
-          <span class="legend-tag tag-excellent">≥ -60 ดีเยี่ยม</span>
-          <span class="legend-tag tag-good">-61..-70 ดี</span>
-          <span class="legend-tag tag-fair">-71..-80 กลาง</span>
-          <span class="legend-tag tag-poor">&lt; -80 อ่อน</span>
+          <span class="legend-tag tag-excellent">≥ -60 Excellent</span>
+          <span class="legend-tag tag-good">-61..-70 Good</span>
+          <span class="legend-tag tag-fair">-71..-80 Fair</span>
+          <span class="legend-tag tag-poor">&lt; -80 Poor</span>
         </div>
       </section>
-
-      <!-- 4. CMU Suan Sak AP & Reference Routes -->
-      <details class="card-section accordion-card" open>
-        <summary class="accordion-head">
-          <span>4. มช. สวนสัก: ฐานข้อมูล 7,065 AP &amp; เส้น R1–R4</span>
-          <span class="caret">›</span>
-        </summary>
-        <div class="accordion-body">
-          <div class="ap-meta-line font-mono" id="ap-layer-stats">กำลังโหลด AP สวนสัก...</div>
-
-          <div class="filter-grid-2">
-            <div class="form-group">
-              <label for="filter-ap-source">กลุ่ม AP:</label>
-              <select id="filter-ap-source" class="select-clean">
-                <option value="ALL">ทั้งหมด (7,065)</option>
-                <option value="campus">อาคารเรียน</option>
-                <option value="dorm">หอพัก</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="filter-route-profile">เส้นทาง R1–R4:</label>
-              <select id="filter-route-profile" class="select-clean">
-                <option value="moto">🏍️ ถนนรถ</option>
-                <option value="walk">🚶 ทางเดิน</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="toggle-group">
-            <label class="toggle-switch">
-              <input type="checkbox" id="toggle-preset-routes" checked>
-              <span class="toggle-slider"></span>
-              <span class="toggle-label">เส้นทางอ้างอิง R1–R4 (ถนนจริง)</span>
-            </label>
-            <label class="toggle-switch">
-              <input type="checkbox" id="toggle-boundary" checked>
-              <span class="toggle-slider"></span>
-              <span class="toggle-label">กรอบเขตสวนสัก (Study Area)</span>
-            </label>
-            <label class="toggle-switch">
-              <input type="checkbox" id="toggle-ap-heat">
-              <span class="toggle-slider"></span>
-              <span class="toggle-label">ความหนาแน่น AP (AP Heatmap)</span>
-            </label>
-            <label class="toggle-switch">
-              <input type="checkbox" id="toggle-ap-pins">
-              <span class="toggle-slider"></span>
-              <span class="toggle-label">จุดเสา AP ทั้งหมด (7,065 จุด)</span>
-            </label>
-          </div>
-
-          <div class="planner-box">
-            <label class="toggle-switch">
-              <input type="checkbox" id="toggle-planner">
-              <span class="toggle-slider"></span>
-              <span class="toggle-label">✏️ โหมดวาด Road Trip (คลิกบนแผนที่)</span>
-            </label>
-            <div class="planner-stats font-mono" id="planner-stats">
-              ระยะทาง: 0.00 กม. | เดิน: 0 น. | มอไซค์: 0 น.<br>
-              AP รัศมี 40m ตลอดเส้น: 0 จุด
-            </div>
-            <div class="planner-actions">
-              <button id="btn-route-undo" class="btn-lux-mini">↩ ย้อนจุด</button>
-              <button id="btn-route-clear" class="btn-lux-mini">✕ ล้างเส้น</button>
-              <button id="btn-route-export" class="btn-lux-mini btn-lux-gold">⬇ Export</button>
-            </div>
-          </div>
-        </div>
-      </details>
     </aside>
 
     <!-- Main Map Viewport -->
@@ -248,14 +247,14 @@
 
       <!-- Quick Floating Luxury Controls -->
       <div class="map-overlay-tools">
-        <button id="btn-fit-bounds" class="btn-overlay" title="ซูมพอดีกับข้อมูล">🎯 ซูมพอดีข้อมูล</button>
-        <button id="btn-clear-map" class="btn-overlay btn-danger" title="ล้างข้อมูลทั้งหมด">🗑️ ล้างทั้งหมด</button>
+        <button id="btn-fit-bounds" class="btn-overlay" title="Fit map to visible data">🎯 Fit Data</button>
+        <button id="btn-clear-map" class="btn-overlay btn-danger" title="Clear all loaded files">🗑️ Clear All</button>
       </div>
 
       <!-- Selected Point Inspector -->
       <div class="point-inspector" id="point-inspector" style="display: none;">
         <div class="inspector-header">
-          <span class="inspector-title">รายละเอียดจุดวัดสัญญาณ</span>
+          <span class="inspector-title">Point Inspector</span>
           <button id="btn-close-inspector" class="btn-close">×</button>
         </div>
         <div class="inspector-body" id="inspector-content"></div>

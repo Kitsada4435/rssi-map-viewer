@@ -1,4 +1,4 @@
-// RSSI Map Visualizer — Clean Modern Luxury & Multi-File Per-File Toggle Engine
+// RSSI Map Visualizer — Clean Modern Luxury & Multi-File Per-File Toggle Engine (EN)
 
 // Global State
 let uploadedFiles = []; // [{ id, name, color, visible, points, pattern, note }]
@@ -20,7 +20,6 @@ let plannedWaypoints = [];
 const SUAN_SAK_CENTER = [18.800937, 98.952613];
 const SUAN_SAK_BOUNDS = [[18.7900, 98.9435], [18.8085, 98.9615]];
 
-// Curated Luxury High-Contrast Palette for Multi-File Tracks
 const FILE_PALETTE = [
   '#ebd07a', '#34d399', '#38bdf8', '#fb923c', '#c084fc', '#fb7185',
   '#2dd4bf', '#facc15', '#60a5fa', '#a3e635', '#f472b6', '#818cf8'
@@ -32,38 +31,38 @@ const PRESET_ROUTES = [
     name: 'R1 (Train/CV): OOP ↔ SCI ↔ REG ↔ HM ↔ SOC ↔ LAW',
     color: '#38bdf8',
     points: [
-      [18.80412, 98.95516, 'OOP สำนักงานฯ'],
-      [18.80230, 98.95416, 'SCI วิทยาศาสตร์'],
-      [18.80137, 98.95263, 'REG สำนักทะเบียน'],
-      [18.80390, 98.95097, 'HM มนุษยศาสตร์'],
-      [18.80272, 98.94984, 'SOC สังคมศาสตร์'],
-      [18.80475, 98.94804, 'LAW นิติศาสตร์']
+      [18.80412, 98.95516, 'OOP Office of the President'],
+      [18.80230, 98.95416, 'SCI Science'],
+      [18.80137, 98.95263, 'REG Registration Office'],
+      [18.80390, 98.95097, 'HM Humanities'],
+      [18.80272, 98.94984, 'SOC Social Sciences'],
+      [18.80475, 98.94804, 'LAW Law']
     ]
   },
   {
     id: 'R2',
-    name: 'R2 (Train/CV): หอ L1/L8 ↔ L2/L3 ↔ หอชาย G5/G6 ↔ ENG ↔ ARC ↔ CAMT',
+    name: 'R2 (Train/CV): Dorm L1/L8 ↔ L2/L3 ↔ G5/G6 ↔ ENG ↔ ARC ↔ CAMT',
     color: '#22c55e',
     points: [
-      [18.79850, 98.95553, 'L1/L8/L13 หอหญิง'],
-      [18.79995, 98.95340, 'L2/L3'],
-      [18.79756, 98.95190, 'G5/G6 หอชาย'],
-      [18.79561, 98.95186, 'ENG วิศวกรรมศาสตร์'],
-      [18.79830, 98.95108, 'G1'],
-      [18.79821, 98.94895, 'ARC สถาปัตย์'],
+      [18.79850, 98.95553, 'L1/L8/L13 Dorm'],
+      [18.79995, 98.95340, 'L2/L3 Dorm'],
+      [18.79756, 98.95190, 'G5/G6 Dorm'],
+      [18.79561, 98.95186, 'ENG Engineering'],
+      [18.79830, 98.95108, 'G1 Dorm'],
+      [18.79821, 98.94895, 'ARC Architecture'],
       [18.80021, 98.95064, 'CAMT']
     ]
   },
   {
     id: 'R3',
-    name: 'R3 (Train/CV): หอ 40 ปี L10 ↔ AGRI ↔ FIN ↔ BA ↔ EDU',
+    name: 'R3 (Train/CV): Dorm 40th L10 ↔ AGRI ↔ FIN ↔ BA ↔ EDU',
     color: '#a855f7',
     points: [
-      [18.79922, 98.95873, 'L10 หอ 40 ปี'],
-      [18.79343, 98.96030, 'AGRI เกษตรศาสตร์'],
-      [18.79306, 98.95812, 'FIN วิจิตรศิลป์'],
-      [18.79397, 98.95690, 'BA บริหารธุรกิจ'],
-      [18.79436, 98.95518, 'EDU ศึกษาศาสตร์']
+      [18.79922, 98.95873, 'L10 40th Year Dorm'],
+      [18.79343, 98.96030, 'AGRI Agriculture'],
+      [18.79306, 98.95812, 'FIN Fine Arts'],
+      [18.79397, 98.95690, 'BA Business Admin'],
+      [18.79436, 98.95518, 'EDU Education']
     ]
   },
   {
@@ -72,10 +71,10 @@ const PRESET_ROUTES = [
     color: '#ef4444',
     dashArray: '8, 6',
     points: [
-      [18.79821, 98.94895, 'ARC สถาปัตย์'],
-      [18.80144, 98.94785, 'MASS สื่อสารมวลชน'],
-      [18.80167, 98.94992, 'ECON เศรษฐศาสตร์'],
-      [18.80475, 98.94804, 'LAW นิติศาสตร์']
+      [18.79821, 98.94895, 'ARC Architecture'],
+      [18.80144, 98.94785, 'MASS Mass Comm'],
+      [18.80167, 98.94992, 'ECON Economics'],
+      [18.80475, 98.94804, 'LAW Law']
     ]
   }
 ];
@@ -92,7 +91,6 @@ function normalizeRssiHeat(rssi) {
   return (clamped + 100) / 60;
 }
 
-// 1. Initialize Map
 function initMap() {
   map = L.map('map', {
     zoomControl: true,
@@ -131,7 +129,7 @@ function loadSuanSakAPs() {
   const payload = window.SUANSAK_AP_DATA;
   const statsEl = document.getElementById('ap-layer-stats');
   if (!payload || !Array.isArray(payload.aps)) {
-    if (statsEl) statsEl.textContent = 'ไม่พบ suansak_aps_data.js';
+    if (statsEl) statsEl.textContent = 'suansak_aps_data.js not found';
     return;
   }
   suanSakAps = payload.aps;
@@ -153,12 +151,12 @@ function renderPresetRoutes() {
       const line = L.polyline(seg.coords, {
         color: rt.color,
         weight: 4,
-        opacity: 0.72,
+        opacity: 0.78,
         dashArray: rt.dashArray || null
       });
-      const modeLbl = profile === 'walk' ? '🚶 เดินเท้า' : '🏍️ รถจักรยานยนต์';
+      const modeLbl = profile === 'walk' ? '🚶 Walk' : '🏍️ Moto';
       line.bindTooltip(
-        `<b>${rt.name}</b><br>${modeLbl}: <b>${seg.distance_km.toFixed(2)} กม.</b> (~${seg.est_min} นาที)<br>AP รัศมี 40m: <b>${seg.nearby_aps_40m.toLocaleString()} จุด</b>`,
+        `<b>${rt.name}</b><br>${modeLbl}: <b>${seg.distance_km.toFixed(2)} km</b> (~${seg.est_min} min)<br>APs within 40m: <b>${seg.nearby_aps_40m.toLocaleString()}</b>`,
         { sticky: true }
       );
       presetRouteLayer.addLayer(line);
@@ -171,7 +169,7 @@ function renderPresetRoutes() {
           weight: 1.8,
           fillOpacity: 0.95
         });
-        m.bindTooltip(`<b>${rt.id} จุดที่ ${idx + 1}</b> — ${wp.label}`, { direction: 'top' });
+        m.bindTooltip(`<b>${rt.id} WP ${idx + 1}</b> — ${wp.label}`, { direction: 'top' });
         presetRouteLayer.addLayer(m);
       });
     });
@@ -180,7 +178,7 @@ function renderPresetRoutes() {
 
   PRESET_ROUTES.forEach(rt => {
     const line = L.polyline(rt.points.map(p => [p[0], p[1]]), {
-      color: rt.color, weight: 4, opacity: 0.72, dashArray: rt.dashArray || null
+      color: rt.color, weight: 4, opacity: 0.78, dashArray: rt.dashArray || null
     });
     line.bindTooltip(`<b>${rt.name}</b>`, { sticky: true });
     presetRouteLayer.addLayer(line);
@@ -197,7 +195,7 @@ function renderBoundary() {
     fillColor: '#d4af37',
     fillOpacity: 0.03
   });
-  rect.bindTooltip('ขอบเขตพื้นที่ศึกษา: มช. เขตสวนสัก', { sticky: true });
+  rect.bindTooltip('Study Area: CMU Suan Sak Campus', { sticky: true });
   boundaryLayer.addLayer(rect);
 }
 
@@ -236,7 +234,7 @@ function renderApLayers() {
         renderer: canvasRenderer, radius: 3.2,
         fillColor: color, color: '#0f172a', weight: 0.5, fillOpacity: 0.85
       });
-      m.bindTooltip(`<b>${ap.ap_name}</b><br>MAC: ${ap.ap_mac}<br>Building: ${ap.building_code}`, { direction: 'top' });
+      m.bindTooltip(`<b>${ap.ap_name}</b><br>MAC: ${ap.ap_mac}<br>Building: ${ap.building_code} (${ap.source})<br>Status: ${ap.status}`, { direction: 'top' });
       apPinLayer.addLayer(m);
     });
   }
@@ -280,7 +278,7 @@ function renderPlannedRoute() {
       fillColor: i === 0 ? '#10b981' : '#d4af37',
       color: '#ffffff', weight: 2, fillOpacity: 1
     });
-    dot.bindTooltip(`จุดที่ ${i + 1} (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
+    dot.bindTooltip(`Waypoint ${i + 1} (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
     plannerLayer.addLayer(dot);
   }
   if (plannedWaypoints.length >= 2) {
@@ -292,13 +290,13 @@ function renderPlannedRoute() {
   const nearAps = countAPsNearRoute(plannedWaypoints, 40);
   const el = document.getElementById('planner-stats');
   if (el) {
-    el.innerHTML = `ระยะทาง: ${km.toFixed(2)} กม. | เดิน: ~${walkMin} น. | มอไซค์: ~${motoMin} น.<br>AP รัศมี 40m ตลอดเส้น: ${nearAps.toLocaleString()} จุด`;
+    el.innerHTML = `Distance: ${km.toFixed(2)} km | Walk: ~${walkMin}m | Moto: ~${motoMin}m<br>APs within 40m: ${nearAps.toLocaleString()}`;
   }
 }
 
 function exportPlannedRoute() {
   if (plannedWaypoints.length < 2) {
-    alert('คลิกวางจุดบนแผนที่อย่างน้อย 2 จุดก่อน Export ครับ');
+    alert('Please click at least 2 waypoints on the map before exporting.');
     return;
   }
   let totalMeters = 0;
@@ -396,7 +394,7 @@ function addFileEntries(entries) {
   });
 
   if (!addedAny) {
-    alert('ไม่พบข้อมูลพิกัด (lat/lon) ที่ถูกต้องในไฟล์ที่เลือก');
+    alert('No valid GPS coordinates (lat/lon) found in the selected file(s).');
     return;
   }
 
@@ -411,7 +409,7 @@ function renderUploadedFileList() {
 
   const visibleCount = uploadedFiles.filter(f => f.visible).length;
   if (badge) {
-    badge.textContent = uploadedFiles.length ? `${visibleCount}/${uploadedFiles.length} ไฟล์` : '0 ไฟล์';
+    badge.textContent = uploadedFiles.length ? `${visibleCount}/${uploadedFiles.length} files` : '0 files';
   }
   if (!uploadedFiles.length) {
     if (manager) manager.style.display = 'none';
@@ -428,25 +426,25 @@ function renderUploadedFileList() {
 
     const titleText = file.note ? `${file.note} · ${file.name}` : file.name;
     row.innerHTML = `
-      <label class="toggle-switch sm" title="เปิด/ปิดไฟล์นี้">
+      <label class="toggle-switch sm" title="Toggle file visibility">
         <input type="checkbox" class="file-vis-chk" ${file.visible ? 'checked' : ''}>
         <span class="toggle-slider"></span>
       </label>
       <span class="file-color-dot" style="background:${file.color}; color:${file.color};"></span>
       <div class="file-info" title="${file.name}">
         <div class="file-name">${titleText}</div>
-        <div class="file-meta">${file.points.length.toLocaleString()} จุด · ${file.pattern}</div>
+        <div class="file-meta">${file.points.length.toLocaleString()} pts · ${file.pattern}</div>
       </div>
       <div class="file-item-btns">
-        <button type="button" class="btn-icon-xs zoom" title="ซูมไปไฟล์นี้">🎯</button>
-        <button type="button" class="btn-icon-xs del" title="ลบไฟล์นี้">×</button>
+        <button type="button" class="btn-icon-xs zoom" title="Zoom to file">🎯</button>
+        <button type="button" class="btn-icon-xs del" title="Remove file">×</button>
       </div>
     `;
 
     row.querySelector('.file-vis-chk').addEventListener('change', (e) => {
       file.visible = e.target.checked;
       row.classList.toggle('is-hidden', !file.visible);
-      if (badge) badge.textContent = `${uploadedFiles.filter(f => f.visible).length}/${uploadedFiles.length} ไฟล์`;
+      if (badge) badge.textContent = `${uploadedFiles.filter(f => f.visible).length}/${uploadedFiles.length} files`;
       rebuildVisibleTelemetry(false);
     });
 
@@ -480,7 +478,6 @@ function rebuildVisibleTelemetry(autoFit = false) {
   if (autoFit && filteredData.length) fitBounds();
 }
 
-// 3. Update Dropdown Options
 function updateFilterDropdowns() {
   const tripSelect = document.getElementById('filter-trip');
   const ssidSelect = document.getElementById('filter-ssid');
@@ -490,9 +487,9 @@ function updateFilterDropdowns() {
   const ssids = [...new Set(allTelemetryData.map(d => d.ssid))].filter(Boolean);
   const users = [...new Set(allTelemetryData.map(d => d.participant_id))].filter(Boolean);
 
-  populateSelect(tripSelect, trips, 'ทุก Trip');
-  populateSelect(ssidSelect, ssids, 'ทุก SSID');
-  populateSelect(userSelect, users, 'ทุก User');
+  populateSelect(tripSelect, trips, 'All Trips');
+  populateSelect(ssidSelect, ssids, 'All SSIDs');
+  populateSelect(userSelect, users, 'All Users');
 }
 
 function populateSelect(elem, items, defaultText) {
@@ -507,7 +504,6 @@ function populateSelect(elem, items, defaultText) {
   if (items.includes(currentVal)) elem.value = currentVal;
 }
 
-// 4. Apply Filters & Render
 function applyFiltersAndRender() {
   const tripFilter = document.getElementById('filter-trip').value;
   const modeFilter = document.getElementById('filter-mode').value;
@@ -540,7 +536,6 @@ function applyFiltersAndRender() {
     return;
   }
 
-  // Heatmap
   if (showHeatmap && window.L.heatLayer) {
     const heatPoints = filteredData.map(d => [d.lat, d.lon, normalizeRssiHeat(d.rssi)]);
     heatLayer = L.heatLayer(heatPoints, {
@@ -549,7 +544,6 @@ function applyFiltersAndRender() {
     }).addTo(map);
   }
 
-  // Polylines (grouped per file so lines never jump across files)
   if (showRoute) {
     const byFile = new Map();
     filteredData.forEach(pt => {
@@ -566,7 +560,7 @@ function applyFiltersAndRender() {
           if (segCoords.length < 2) return;
           const col = curMode === 'walk' ? '#10b981' : (curMode === 'moto' ? '#f97316' : '#ebd07a');
           const pl = L.polyline(segCoords, { color: col, weight: 4.2, opacity: 0.9 });
-          pl.bindTooltip(`<b>${pts[0].fileName}</b><br>โหมด: ${curMode}`, { sticky: true });
+          pl.bindTooltip(`<b>${pts[0].fileName}</b><br>Mode: ${curMode}`, { sticky: true });
           routeLayer.addLayer(pl);
         };
         for (let i = 1; i < pts.length; i++) {
@@ -584,13 +578,12 @@ function applyFiltersAndRender() {
       } else {
         const col = lineColorMode === 'gold' ? '#ebd07a' : pts[0].fileColor;
         const pl = L.polyline(pts.map(p => [p.lat, p.lon]), { color: col, weight: 4, opacity: 0.88 });
-        pl.bindTooltip(`<b>${pts[0].fileName}</b> (${pts.length} จุด)`, { sticky: true });
+        pl.bindTooltip(`<b>${pts[0].fileName}</b> (${pts.length} pts)`, { sticky: true });
         routeLayer.addLayer(pl);
       }
     });
   }
 
-  // Data Point Markers (Canvas renderer for smooth multi-file performance)
   if (showMarkers) {
     const canvasRenderer = L.canvas({ padding: 0.5 });
     filteredData.forEach(pt => {
@@ -612,7 +605,6 @@ function applyFiltersAndRender() {
   updateSummaryStats();
 }
 
-// 5. Summary Stats
 function updateSummaryStats() {
   const pointsEl = document.getElementById('stat-points');
   const avgEl = document.getElementById('stat-avg-rssi');
@@ -634,18 +626,17 @@ function updateSummaryStats() {
   worstEl.textContent = `${Math.min(...rssiValues)} dBm`;
 }
 
-// 6. Point Inspector
 function showPointInspector(pt) {
   const inspector = document.getElementById('point-inspector');
   const content = document.getElementById('inspector-content');
   content.innerHTML = `
-    <div class="inspect-row"><span class="inspect-lbl">ไฟล์:</span><span class="inspect-val">${pt.fileName}</span></div>
-    <div class="inspect-row"><span class="inspect-lbl">RSSI:</span><span class="inspect-val" style="color:${getRssiColor(pt.rssi)}">${pt.rssi} dBm</span></div>
-    <div class="inspect-row"><span class="inspect-lbl">SSID / BSSID:</span><span class="inspect-val">${pt.ssid} · ${pt.bssid}</span></div>
-    <div class="inspect-row"><span class="inspect-lbl">Trip / Note:</span><span class="inspect-val">${pt.note || pt.trip_id}</span></div>
-    <div class="inspect-row"><span class="inspect-lbl">Mode:</span><span class="inspect-val">${pt.mode}</span></div>
-    <div class="inspect-row"><span class="inspect-lbl">ความเร็ว:</span><span class="inspect-val">${pt.speed.toFixed(1)} km/h</span></div>
-    <div class="inspect-row"><span class="inspect-lbl">พิกัด GPS:</span><span class="inspect-val">${pt.lat.toFixed(6)}, ${pt.lon.toFixed(6)}</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">File</span><span class="inspect-val">${pt.fileName}</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">RSSI</span><span class="inspect-val" style="color:${getRssiColor(pt.rssi)}">${pt.rssi} dBm</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">SSID / BSSID</span><span class="inspect-val">${pt.ssid} · ${pt.bssid}</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">Trip / Note</span><span class="inspect-val">${pt.note || pt.trip_id}</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">Mode</span><span class="inspect-val">${pt.mode}</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">Speed</span><span class="inspect-val">${pt.speed.toFixed(1)} km/h</span></div>
+    <div class="inspect-row"><span class="inspect-lbl">GPS Coords</span><span class="inspect-val">${pt.lat.toFixed(6)}, ${pt.lon.toFixed(6)}</span></div>
   `;
   inspector.style.display = 'block';
 }
@@ -672,7 +663,6 @@ function parseCSV(text) {
   return results;
 }
 
-// 7. Events
 function setupEvents() {
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('file-input');
@@ -687,7 +677,7 @@ function setupEvents() {
   });
   fileInput.addEventListener('change', (e) => {
     if (e.target.files.length) handleFiles(e.target.files);
-    fileInput.value = ''; // allow re-selecting same files later
+    fileInput.value = '';
   });
 
   function handleFiles(files) {
@@ -700,7 +690,7 @@ function setupEvents() {
           const lname = file.name.toLowerCase();
           if (lname.endsWith('.json')) {
             try { resolve({ name: file.name, records: JSON.parse(content) }); }
-            catch (err) { alert(`อ่าน JSON ไม่ได้ (${file.name}): ${err.message}`); resolve(null); }
+            catch (err) { alert(`Failed to parse JSON (${file.name}): ${err.message}`); resolve(null); }
           } else if (lname.endsWith('.csv')) {
             resolve({ name: file.name, records: parseCSV(content) });
           } else {
@@ -716,7 +706,6 @@ function setupEvents() {
     });
   }
 
-  // Per-file batch actions
   document.getElementById('btn-files-show-all')?.addEventListener('click', () => {
     uploadedFiles.forEach(f => { f.visible = true; });
     renderUploadedFileList();
@@ -742,24 +731,22 @@ function setupEvents() {
   document.getElementById('btn-files-clear-all')?.addEventListener('click', clearAll);
   document.getElementById('btn-clear-map')?.addEventListener('click', clearAll);
 
-  // API Fetch
   document.getElementById('btn-fetch-api')?.addEventListener('click', async () => {
     const url = document.getElementById('api-url').value.trim();
     if (!url) return;
     const btn = document.getElementById('btn-fetch-api');
     try {
-      btn.textContent = 'กำลังโหลด...';
+      btn.textContent = 'Loading...';
       const res = await fetch(url);
       const data = await res.json();
-      addFileEntries([{ name: `API_${new Date().toLocaleTimeString('th-TH')}`, records: data }]);
+      addFileEntries([{ name: `API_${new Date().toLocaleTimeString('en-US')}`, records: data }]);
     } catch (err) {
-      alert(`ดึงข้อมูลไม่สำเร็จ: ${err.message}`);
+      alert(`API fetch failed: ${err.message}`);
     } finally {
-      btn.textContent = 'ดึงข้อมูล';
+      btn.textContent = 'Fetch';
     }
   });
 
-  // Filters & toggles
   ['filter-line-color', 'filter-trip', 'filter-mode', 'filter-ssid', 'filter-user', 'toggle-route', 'toggle-markers', 'toggle-heatmap']
     .forEach(id => document.getElementById(id)?.addEventListener('change', applyFiltersAndRender));
 
@@ -773,7 +760,6 @@ function setupEvents() {
     document.getElementById('point-inspector').style.display = 'none';
   });
 
-  // Suan Sak AP & Route Planner
   document.getElementById('filter-ap-source')?.addEventListener('change', () => {
     renderApLayers();
     if (plannedWaypoints.length >= 2) renderPlannedRoute();
