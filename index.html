@@ -2,8 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>RSSI Map Visualizer — CMU Suan Sak</title>
+
+  <!-- Zero-FOUC Theme Initialization -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('thesis_theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -11,22 +22,31 @@
   <!-- Clean Modern Luxury Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261223">
 </head>
 <body>
   <div class="app-layout">
 
-    <!-- Luxury Obsidian Sidebar -->
-    <aside class="sidebar">
+    <!-- Mobile Backdrop -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Minimalist Luxury Sidebar / Mobile Drawer -->
+    <aside class="sidebar" id="sidebar" aria-label="Map controls">
       <div class="sidebar-header">
         <div class="brand">
           <div>
             <span class="brand-kicker">CMU SUAN SAK TELEMETRY</span>
             <h1 class="brand-title">RSSI Map Visualizer</h1>
           </div>
-          <span class="brand-badge">PRO</span>
+          <div class="brand-actions">
+            <button type="button" class="btn-icon-hdr" id="btn-theme-toggle" title="Toggle Dark / Light Mode" aria-label="Toggle theme">
+              <span class="theme-icon-sun" aria-hidden="true">☀</span>
+              <span class="theme-icon-moon" aria-hidden="true">☾</span>
+            </button>
+            <button type="button" class="btn-icon-hdr btn-close-sidebar" id="btn-close-sidebar" title="Close panel" aria-label="Close panel">✕</button>
+          </div>
         </div>
         <p class="brand-desc">Wi-Fi RSSI telemetry, 7,065 campus AP topology &amp; multi-file route inspector</p>
       </div>
@@ -245,17 +265,27 @@
     <main class="map-viewport">
       <div id="map"></div>
 
+      <!-- Mobile Drawer Trigger (shown on <= 960px) -->
+      <button type="button" id="btn-open-sidebar" class="btn-mobile-drawer" aria-label="Open controls panel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>Controls</span>
+      </button>
+
       <!-- Quick Floating Luxury Controls -->
       <div class="map-overlay-tools">
-        <button id="btn-fit-bounds" class="btn-overlay" title="Fit map to visible data">🎯 Fit Data</button>
-        <button id="btn-clear-map" class="btn-overlay btn-danger" title="Clear all loaded files">🗑️ Clear All</button>
+        <button type="button" id="btn-theme-toggle-map" class="btn-overlay btn-overlay-icon" title="Toggle Dark / Light Mode" aria-label="Toggle theme">
+          <span class="theme-icon-sun" aria-hidden="true">☀</span>
+          <span class="theme-icon-moon" aria-hidden="true">☾</span>
+        </button>
+        <button type="button" id="btn-fit-bounds" class="btn-overlay" title="Fit map to visible data">Fit Data</button>
+        <button type="button" id="btn-clear-map" class="btn-overlay btn-danger" title="Clear all loaded files">Clear</button>
       </div>
 
       <!-- Selected Point Inspector -->
       <div class="point-inspector" id="point-inspector" style="display: none;">
         <div class="inspector-header">
           <span class="inspector-title">Point Inspector</span>
-          <button id="btn-close-inspector" class="btn-close">×</button>
+          <button type="button" id="btn-close-inspector" class="btn-close" aria-label="Close inspector">×</button>
         </div>
         <div class="inspector-body" id="inspector-content"></div>
       </div>
@@ -271,6 +301,6 @@
   <script src="suansak_aps_data.js?v=20261204"></script>
   <script src="preset_routes_data.js?v=20261204"></script>
   <!-- Main Application Script -->
-  <script src="app.js?v=20261204"></script>
+  <script src="app.js?v=20261223"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@ let uploadedFiles = []; // [{ id, name, color, visible, points, pattern, note }]
 let allTelemetryData = [];
 let filteredData = [];
 let map = null;
+let tileLayer = null;
 let markerLayer = null;
 let routeLayer = null;
 let heatLayer = null;
@@ -91,16 +92,39 @@ function normalizeRssiHeat(rssi) {
   return (clamped + 100) / 60;
 }
 
+function applyMapTiles(theme) {
+  if (!map) return;
+  if (tileLayer) {
+    map.removeLayer(tileLayer);
+  }
+  const url = theme === 'dark'
+    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+  tileLayer = L.tileLayer(url, {
+    maxZoom: 20,
+    subdomains: 'abcd',
+    attribution: '&copy; OpenStreetMap &copy; CARTO'
+  }).addTo(map);
+}
+
+function getCurrentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  try { localStorage.setItem('thesis_theme', theme); } catch (e) {}
+  applyMapTiles(theme);
+  if (boundaryLayer) renderBoundary();
+}
+
 function initMap() {
   map = L.map('map', {
     zoomControl: true,
     preferCanvas: true
   }).setView(SUAN_SAK_CENTER, 16);
 
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
+  applyMapTiles(getCurrentTheme());
 
   boundaryLayer = L.layerGroup().addTo(map);
   presetRouteLayer = L.layerGroup().addTo(map);
@@ -772,6 +796,25 @@ function setupEvents() {
   document.getElementById('btn-route-undo')?.addEventListener('click', () => { plannedWaypoints.pop(); renderPlannedRoute(); });
   document.getElementById('btn-route-clear')?.addEventListener('click', () => { plannedWaypoints = []; renderPlannedRoute(); });
   document.getElementById('btn-route-export')?.addEventListener('click', exportPlannedRoute);
+
+  // Theme Toggle (Sidebar + Map Overlay)
+  const toggleTheme = () => setTheme(getCurrentTheme() === 'dark' ? 'light' : 'dark');
+  document.getElementById('btn-theme-toggle')?.addEventListener('click', toggleTheme);
+  document.getElementById('btn-theme-toggle-map')?.addEventListener('click', toggleTheme);
+
+  // Mobile Drawer Controls
+  const openDrawer = () => document.body.classList.add('sidebar-open');
+  const closeDrawer = () => {
+    document.body.classList.remove('sidebar-open');
+    setTimeout(() => map?.invalidateSize(), 300);
+  };
+  document.getElementById('btn-open-sidebar')?.addEventListener('click', openDrawer);
+  document.getElementById('btn-close-sidebar')?.addEventListener('click', closeDrawer);
+  document.getElementById('sidebar-backdrop')?.addEventListener('click', closeDrawer);
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 960) document.body.classList.remove('sidebar-open');
+    map?.invalidateSize();
+  });
 }
 
 window.addEventListener('DOMContentLoaded', () => {
