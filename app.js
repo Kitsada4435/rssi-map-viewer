@@ -92,18 +92,11 @@ function normalizeRssiHeat(rssi) {
   return (clamped + 100) / 60;
 }
 
-function applyMapTiles(theme) {
-  if (!map) return;
-  if (tileLayer) {
-    map.removeLayer(tileLayer);
-  }
-  const url = theme === 'dark'
-    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-  tileLayer = L.tileLayer(url, {
-    maxZoom: 20,
-    subdomains: 'abcd',
-    attribution: '&copy; OpenStreetMap &copy; CARTO'
+function applyMapTiles() {
+  if (!map || tileLayer) return;
+  tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
 }
 
@@ -114,7 +107,6 @@ function getCurrentTheme() {
 function setTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   try { localStorage.setItem('thesis_theme', theme); } catch (e) {}
-  applyMapTiles(theme);
   if (boundaryLayer) renderBoundary();
 }
 
@@ -124,7 +116,9 @@ function initMap() {
     preferCanvas: true
   }).setView(SUAN_SAK_CENTER, 16);
 
-  applyMapTiles(getCurrentTheme());
+  applyMapTiles();
+  setTimeout(() => map?.invalidateSize(), 200);
+  window.addEventListener('load', () => map?.invalidateSize());
 
   boundaryLayer = L.layerGroup().addTo(map);
   presetRouteLayer = L.layerGroup().addTo(map);
